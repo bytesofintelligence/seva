@@ -61,16 +61,20 @@ function SponsorsScreen() {
 
       const { data: charity, error: charityError } = await supabase
         .from('charities')
-        .select('id, bank_account_name, bank_sort_code, bank_account_number')
+        .select('id')
         .eq('owner_id', session.user.id)
         .single();
 
       if (charityError) throw charityError;
 
       setCharityId(charity.id);
-      setBankDetailsMissing(
-        !charity.bank_account_name || !charity.bank_sort_code || !charity.bank_account_number
+
+      const { data: acceptsSponsorship, error: acceptsError } = await supabase.rpc(
+        'charity_accepts_sponsorship',
+        { p_charity_id: charity.id }
       );
+      if (acceptsError) throw acceptsError;
+      setBankDetailsMissing(!acceptsSponsorship);
 
       const { data: itemsData, error: itemsError } = await supabase
         .from('sponsorship_items')

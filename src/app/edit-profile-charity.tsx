@@ -31,9 +31,6 @@ interface CharityProfile {
   instagram_handle?: string | null;
   twitter_handle?: string | null;
   facebook_url?: string | null;
-  bank_account_name?: string | null;
-  bank_sort_code?: string | null;
-  bank_account_number?: string | null;
 }
 
 function formatSortCode(raw: string): string {
@@ -88,7 +85,7 @@ function EditProfileCharityScreen() {
       // Fetch charity owned by this user
       const { data, error: fetchError } = await supabase
         .from('charities')
-        .select('id, name, avatar_url, mission, description, website, contact_email, contact_phone, operating_areas, how_it_works, key_services, volunteer_requirements, charity_reg_status, charity_number, charity_country, instagram_handle, twitter_handle, facebook_url, bank_account_name, bank_sort_code, bank_account_number')
+        .select('id, name, avatar_url, mission, description, website, contact_email, contact_phone, operating_areas, how_it_works, key_services, volunteer_requirements, charity_reg_status, charity_number, charity_country, instagram_handle, twitter_handle, facebook_url')
         .eq('owner_id', session.user.id)
         .single();
 
@@ -117,9 +114,18 @@ function EditProfileCharityScreen() {
       setInstagramHandle(data.instagram_handle || '');
       setTwitterHandle(data.twitter_handle || '');
       setFacebookUrl(data.facebook_url || '');
-      setBankAccountName(data.bank_account_name || '');
-      setBankSortCode(data.bank_sort_code || '');
-      setBankAccountNumber(data.bank_account_number || '');
+
+      // Bank details live in their own owner-only table (see SECURITY.md).
+      const { data: bank, error: bankError } = await supabase
+        .from('charity_bank_details')
+        .select('bank_account_name, bank_sort_code, bank_account_number')
+        .eq('charity_id', data.id)
+        .maybeSingle();
+      if (bankError) throw bankError;
+
+      setBankAccountName(bank?.bank_account_name || '');
+      setBankSortCode(bank?.bank_sort_code || '');
+      setBankAccountNumber(bank?.bank_account_number || '');
     } catch (err: any) {
       console.error('Error fetching charity:', err);
       setError(err?.message || 'Failed to load charity profile');
@@ -179,14 +185,23 @@ function EditProfileCharityScreen() {
           instagram_handle: instagramHandle.trim() || null,
           twitter_handle: twitterHandle.trim() || null,
           facebook_url: facebookUrl.trim() || null,
-          bank_account_name: bankAccountName.trim() || null,
-          bank_sort_code: bankSortCode.trim() || null,
-          bank_account_number: bankAccountNumber.trim() || null,
         })
         .eq('id', charity.id)
         .eq('owner_id', session.user.id);
 
       if (updateError) throw updateError;
+
+      const { error: bankError } = bankFieldsTouched
+        ? await supabase.from('charity_bank_details').upsert({
+            charity_id: charity.id,
+            bank_account_name: bankAccountName.trim(),
+            bank_sort_code: bankSortCode.trim(),
+            bank_account_number: bankAccountNumber.trim(),
+            updated_at: new Date().toISOString(),
+          })
+        : await supabase.from('charity_bank_details').delete().eq('charity_id', charity.id);
+
+      if (bankError) throw bankError;
 
       // Mark profile as completed
       await supabase

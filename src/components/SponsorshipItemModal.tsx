@@ -37,6 +37,7 @@ interface SponsorshipItemModalProps {
   charityId: string;
   item?: SponsorshipItem | null; // present when editing
   duplicateFrom?: SponsorshipItem | null; // present when duplicating into a new period
+  lockAmounts?: boolean; // editing an item that already has pledges — the DB rejects quantity/cost changes
   onClose: () => void;
   onSuccess: () => void;
 }
@@ -70,6 +71,7 @@ export function SponsorshipItemModal({
   charityId,
   item,
   duplicateFrom,
+  lockAmounts = false,
   onClose,
   onSuccess,
 }: SponsorshipItemModalProps) {
@@ -249,6 +251,7 @@ export function SponsorshipItemModal({
                     value={quantityNeeded}
                     onChangeText={setQuantityNeeded}
                     keyboardType="number-pad"
+                    editable={!lockAmounts}
                   />
                 </View>
                 <View style={{ flex: 1 }}>
@@ -267,6 +270,12 @@ export function SponsorshipItemModal({
                 value={totalCost}
                 onChangeText={setTotalCost}
                 keyboardType="decimal-pad"
+                editable={!lockAmounts}
+                helperText={
+                  lockAmounts
+                    ? 'Quantity and cost are locked because this item already has pledges. To change them, close this item and create a new one.'
+                    : undefined
+                }
               />
 
               {previewLine && (

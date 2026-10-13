@@ -45,6 +45,9 @@ interface PledgeRow {
   reference: string;
   status: PledgeStatus;
   gift_aid: boolean;
+  gift_aid_full_name: string | null;
+  gift_aid_address: string | null;
+  gift_aid_postcode: string | null;
   created_at: string;
   volunteer: { id: string; full_name: string | null; avatar_url: string | null } | null;
 }
@@ -95,7 +98,7 @@ export default function SponsorshipItemDetailScreen() {
 
       const { data: pledgesData, error: pledgesError } = await supabase
         .from('pledges')
-        .select('id, quantity, amount, reference, status, gift_aid, created_at, volunteer:profiles!pledges_volunteer_id_fkey(id, full_name, avatar_url)')
+        .select('id, quantity, amount, reference, status, gift_aid, gift_aid_full_name, gift_aid_address, gift_aid_postcode, created_at, volunteer:profiles!pledges_volunteer_id_fkey(id, full_name, avatar_url)')
         .eq('item_id', id)
         .order('created_at', { ascending: false });
       if (pledgesError) throw pledgesError;
@@ -177,6 +180,58 @@ export default function SponsorshipItemDetailScreen() {
     );
   };
 
+  const setItemStatus = async (status: SponsorshipItemStatus) => {
+    if (!item) return;
+    try {
+      await haptics.medium();
+      const { error: updateError } = await supabase
+        .from('sponsorship_items')
+        .update({ status })
+        .eq('id', item.id);
+      if (updateError) throw updateError;
+      await haptics.success();
+      fetchData();
+    } catch (err: any) {
+      Alert.alert('Error', err?.message || 'Failed to update item');
+    }
+  };
+
+  const closeItem = () => {
+    Alert.alert(
+      'Close item',
+      'Volunteers will no longer see this item or be able to pledge toward it. Existing pledges stay as they are, and you can still confirm them.',
+      [
+        { text: 'Back', style: 'cancel' },
+        { text: 'Close item', style: 'destructive', onPress: () => setItemStatus('closed') },
+      ]
+    );
+  };
+
+  const deleteItem = () => {
+    if (!item) return;
+    Alert.alert('Delete item', 'This permanently removes the item. This cannot be undone.', [
+      { text: 'Back', style: 'cancel' },
+      {
+        text: 'Delete',
+        style: 'destructive',
+        onPress: async () => {
+          try {
+            await haptics.medium();
+            const { error: deleteError } = await supabase
+              .from('sponsorship_items')
+              .delete()
+              .eq('id', item.id);
+            if (deleteError) throw deleteError;
+            await haptics.success();
+            router.back();
+          } catch (err: any) {
+            Alert.alert('Error', err?.message || 'Failed to delete item');
+          }
+        },
+      },
+    ]);
+  };
+
   const markFulfilled = () => {
     if (!item) return;
     Alert.alert(
@@ -237,6 +292,10 @@ export default function SponsorshipItemDetailScreen() {
     (item.status === 'open' || item.status === 'fully_pledged') &&
     progress.quantity_remaining <= 0 &&
     pledges.every((p) => ['received', 'cancelled', 'expired'].includes(p.status));
+  // Quantity and cost lock once anyone has a live pledge (enforced in 031),
+  // and deleting would take those pledge records with it — close instead.
+  const hasLivePledges = pledges.some((p) => ['pledged', 'transfer_claimed', 'received'].includes(p.status));
+  const canClose = item.status === 'open' || item.status === 'fully_pledged';
 
   return (
     <Screen scrollable>
@@ -364,6 +423,34 @@ export default function SponsorshipItemDetailScreen() {
                 )}
               </View>
 
+              {pledge.gift_aid && (
+                <View style={{ marginTop: Spacing.md }}>
+                  <Text style={[Typography.meta, { color: Colors.textSecondary }]}>Gift Aid declaration</Text>
+                  <Text selectable style={[Typography.body, { color: Colors.textPrimary }]}>
+                    {pledge.gift_aid_full_name}
+                    {'\n'}
+                    {pledge.gift_aid_address}
+                    {'\n'}
+                    {pledge.gift_aid_postcode}
+                  </Text>
+                  <Text style={[Typography.meta, { color: Colors.textTertiary, marginTop: 2 }]}>
+                    Declared {new Date(pledge.created_at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}
+                  </Text>
+                </View>
+              )}
+
+              {pledge.status === 'expired' && (
+                <View style={{ marginTop: Spacing.md }}>
+                  <Button
+                    label={actionLoadingId === pledge.id ? 'Confirming...' : 'Paid late — confirm received'}
+                    onPress={() => confirmReceived(pledge.id)}
+                    variant="ghost"
+                    size="sm"
+                    disabled={actionLoadingId === pledge.id}
+                  />
+                </View>
+              )}
+
               {(pledge.status === 'transfer_claimed' || pledge.status === 'pledged') && (
                 <View style={{ flexDirection: 'row', gap: Spacing.sm, marginTop: Spacing.md }}>
                   <View style={{ flex: 1 }}>
@@ -391,6 +478,18 @@ export default function SponsorshipItemDetailScreen() {
         );
       })}
 
+      <View style={{ marginTop: Spacing.lg, gap: Spacing.sm }}>
+        {canClose && <Button label="Close item" onPress={closeItem} variant="ghost" />}
+        {item.status === 'closed' && (
+          <Button
+            label="Reopen item"
+            onPress={() => setItemStatus(progress.quantity_remaining <= 0 ? 'fully_pledged' : 'open')}
+            variant="ghost"
+          />
+        )}
+        {!hasLivePledges && <Button label="Delete item" onPress={deleteItem} variant="danger" />}
+      </View>
+
       <View style={{ height: Spacing.xl }} />
 
       {item && (
@@ -398,6 +497,7 @@ export default function SponsorshipItemDetailScreen() {
           visible={showEditModal}
           charityId={item.charity_id}
           item={item}
+          lockAmounts={hasLivePledges}
           onClose={() => setShowEditModal(false)}
           onSuccess={() => {
             setShowEditModal(false);

@@ -100,38 +100,33 @@ first. A pledge can sit "expired in fact, pledged in name" for as long as
 nothing queries it — acceptable here since nothing time-sensitive (like a
 capacity limit) depends on the exact expiry instant.
 
-## Bank details on `charities` — KNOWN GAP, read before building bank-detail UI
+## Bank details (`031_sponsorship_fixes.sql`)
 
-`bank_account_name`, `bank_sort_code`, and `bank_account_number` were added as
-plain columns on `charities`, per the original spec. **This means they are
-currently still exposed by the existing, wide-open `charities_select` policy**
-(`USING (true)`, full-row access) to any authenticated user who queries them —
-RLS is row-level only, it cannot hide individual columns.
+Bank details live in `charity_bank_details` (one row per charity), not on
+`charities`. RLS limits every operation on that table to the owning
+coordinator. This closes the gap recorded as test 4b below, where the raw
+columns on `charities` were readable by any signed-in user.
 
-The intended read path for these fields is the new
-`get_bank_details(charity_id)` `SECURITY DEFINER` function, which only
-returns data if the caller has an active (`pledged` or `transfer_claimed`)
-pledge against that charity. It has `EXECUTE` revoked from `PUBLIC` and
-granted only to `authenticated`.
+Everyone else reaches them only through two `SECURITY DEFINER` functions:
 
-We deliberately did **not** lock the raw columns down with column-level
-`REVOKE`/`GRANT`, because three existing screens already do `select('*')` on
-`charities` (`onboarding-profile-charity.tsx`, `charity-dashboard.tsx`,
-`charity/[id].tsx`) and a column-level revoke would break them immediately —
-out of scope for this migration, which was DB/schema only.
+- `get_bank_details(charity_id)` — returns the details only if the caller has
+  an active (`pledged` or `transfer_claimed`) pledge against that charity.
+- `charity_accepts_sponsorship(charity_id)` — boolean only, never the values.
 
-**Before any UI is built that displays or collects bank details, this must be
-closed properly** — either:
-1. Update those three (and any other) `charities` queries to explicit column
-   lists that exclude the three bank columns, then apply column-level
-   `REVOKE`/`GRANT` so the raw columns are unreadable except through
-   `get_bank_details()`; or
-2. Move the three columns to a separate `charity_bank_details` table with its
-   own RLS restricted to the owning charity, read by everyone else only
-   through the RPC.
+## Sponsorship integrity (`031_sponsorship_fixes.sql`)
 
-Until then, treat the bank columns as **not actually private** at the
-database layer — don't rely on RLS alone to protect them.
+- **Pledge insert**: `amount`, `status`, `created_at` and the claim/receipt
+  timestamps are set by `enforce_pledge_capacity()`, not the client. The
+  amount is the pledged share of `total_cost`, floored to the penny (mirrors
+  `computePledgeAmount()`). Items that are `closed` or `fulfilled` reject new
+  pledges.
+- **Item edits**: `quantity_needed` and `total_cost` cannot change once an
+  item has a `pledged`, `transfer_claimed` or `received` pledge.
+- **Late payment**: the charity owner may move `expired → received`. A
+  volunteer cannot cancel once they have claimed a transfer; only the owner
+  can.
+- **Closed items** are readable by any signed-in user (the browse screen
+  filters them out) so existing pledges still show their item.
 
 ## RLS hardening pass — test results (2026-07-05)
 

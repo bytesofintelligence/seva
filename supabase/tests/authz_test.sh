@@ -85,7 +85,7 @@ as $CARA authenticated "select p.full_name from pledges pl join profiles p on p.
 
 # Volunteers must still reach charity information -- unchanged by 028.
 as $VERA authenticated "select name from charities where id='$CHARITY';"             ALLOW "volunteer still reads charity info"
-as $VERA authenticated "select name, bank_sort_code from charities where id='$CHARITY';" ALLOW "volunteer still reads charity bank details (intentionally public)"
+as $VERA authenticated "select name, bank_sort_code from charities where id='$CHARITY';" DENY "volunteer cannot read bank details off charities (031)"
 as $VERA authenticated "select title from opportunities where charity_id='$CHARITY';" ALLOW "volunteer still browses opportunities"
 as $VERA authenticated "select id from applications where volunteer_id='$VERA';"     ALLOW "volunteer still reads own applications"
 as $VERA authenticated "update profiles set bio='hi' where id='$VERA' returning bio;" ALLOW "volunteer still edits own profile"
@@ -137,6 +137,30 @@ as $WANNABE  authenticated "insert into charity_access_requests (user_id,status)
 psql -h "$PGDIR" -p 55432 -U postgres -q -t -c "
   select admin_approve_charity_access((select id from charity_access_requests where user_id='$WANNABE'),'test');" >/dev/null 2>&1
 as $WANNABE authenticated "insert into charities (owner_id,name) values ('$WANNABE','Wannabe Org') returning id;" ALLOW "...and CAN create it once approved"
+
+echo
+echo "== M. 031: sponsorship fixes =="
+ITEM=eeeeeeee-eeee-eeee-eeee-eeeeeeeeeeee
+PSQL=(psql -h "$PGDIR" -p 55432 -U postgres -q -t)
+as $CARA authenticated "insert into charity_bank_details (charity_id, bank_account_name, bank_sort_code, bank_account_number) values ('$CHARITY','Cara Foodbank','11-22-33','12345678') returning charity_id;" ALLOW "coordinator saves own bank details"
+as $EVE authenticated "select bank_sort_code from charity_bank_details;" ZERO "volunteer reads raw bank details table"
+as $EVE authenticated "select * from get_bank_details('$CHARITY');" DENY "volunteer without a pledge calls get_bank_details"
+as $CARA authenticated "insert into sponsorship_items (id, charity_id, title, quantity_needed, total_cost, period_start, period_end) values ('$ITEM','$CHARITY','Samosas',10,30.00,current_date,current_date+7) returning id;" ALLOW "coordinator posts an item"
+as $EVE authenticated "insert into pledges (item_id, volunteer_id, quantity, amount, status) values ('$ITEM','$EVE',5,0.01,'received') returning id;" ALLOW "volunteer pledges with a forged amount and status"
+as $EVE authenticated "select 1 from pledges where item_id='$ITEM' and amount=15.00 and status='pledged';" ALLOW "...amount recomputed and status forced to pledged"
+as $EVE authenticated "select * from get_bank_details('$CHARITY');" ALLOW "pledger reads bank details via RPC"
+as $CARA authenticated "update sponsorship_items set total_cost=1 where id='$ITEM' returning id;" DENY "coordinator changes cost under a live pledge"
+as $CARA authenticated "update sponsorship_items set quantity_needed=5 where id='$ITEM' returning id;" DENY "coordinator changes quantity under a live pledge"
+as $CARA authenticated "update sponsorship_items set title='Veg samosas' where id='$ITEM' returning id;" ALLOW "coordinator still edits the title"
+as $EVE authenticated "update pledges set status='transfer_claimed' where item_id='$ITEM' returning id;" ALLOW "volunteer claims transfer"
+as $EVE authenticated "update pledges set status='cancelled' where item_id='$ITEM' returning id;" DENY "volunteer cancels after claiming transfer"
+as $CARA authenticated "update sponsorship_items set status='closed' where id='$ITEM' returning id;" ALLOW "coordinator closes the item"
+as $EVE authenticated "insert into pledges (item_id, volunteer_id, quantity, amount) values ('$ITEM','$EVE',1,3.00) returning id;" DENY "volunteer pledges on a closed item"
+as $EVE authenticated "select title from sponsorship_items where id='$ITEM';" ALLOW "pledger still sees the closed item"
+# No client path reaches 'expired' early, so force it with triggers off.
+"${PSQL[@]}" -c "set session_replication_role = replica; update pledges set status='expired' where item_id='$ITEM';" >/dev/null
+as $EVE authenticated "update pledges set status='received' where item_id='$ITEM' returning id;" DENY "volunteer marks own expired pledge received"
+as $CARA authenticated "update pledges set status='received' where item_id='$ITEM' returning id;" ALLOW "coordinator confirms a late (expired) pledge"
 
 echo
 echo "$pass passed, $fail failed"

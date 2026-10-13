@@ -2,7 +2,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { View, Text, TouchableOpacity, ScrollView, RefreshControl, Alert } from 'react-native';
 import { useFocusEffect } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Check } from 'lucide-react-native';
+import * as Clipboard from 'expo-clipboard';
+import { Check, Copy } from 'lucide-react-native';
 
 import { Card, Button, SkeletonCard } from '@/components/ui';
 import { Spacing, Colors, BorderRadius, Typography, Layout } from '@/constants/design-tokens';
@@ -42,6 +43,12 @@ interface MyPledge {
   charity_name: string;
 }
 
+interface BankDetails {
+  bank_account_name: string | null;
+  bank_sort_code: string | null;
+  bank_account_number: string | null;
+}
+
 function periodLabel(periodEnd: string): string {
   const today = new Date();
   const end = new Date(periodEnd);
@@ -61,6 +68,9 @@ export default function DonateScreen() {
   const [error, setError] = useState<string | null>(null);
   const [selectedItem, setSelectedItem] = useState<PledgeableItem | null>(null);
   const [showPledgeModal, setShowPledgeModal] = useState(false);
+  const [bankPledgeId, setBankPledgeId] = useState<string | null>(null);
+  const [bankByCharity, setBankByCharity] = useState<Record<string, BankDetails>>({});
+  const [copiedField, setCopiedField] = useState<string | null>(null);
 
   const fetchBrowse = useCallback(async () => {
     await supabase.rpc('expire_stale_pledges');
@@ -224,6 +234,36 @@ export default function DonateScreen() {
     setShowPledgeModal(true);
   };
 
+  const toggleBankDetails = async (pledge: MyPledge) => {
+    if (bankPledgeId === pledge.id) {
+      setBankPledgeId(null);
+      return;
+    }
+    const charityId = pledge.item?.charity_id;
+    if (!charityId) return;
+    try {
+      if (!bankByCharity[charityId]) {
+        const { data, error: bankError } = await supabase.rpc('get_bank_details', {
+          p_charity_id: charityId,
+        });
+        if (bankError) throw bankError;
+        const details = Array.isArray(data) ? data[0] : data;
+        if (!details) throw new Error(`${pledge.charity_name} hasn't added their bank details yet`);
+        setBankByCharity((cur) => ({ ...cur, [charityId]: details }));
+      }
+      setBankPledgeId(pledge.id);
+    } catch (err: any) {
+      Alert.alert('Bank details unavailable', err?.message || 'Failed to load bank details');
+    }
+  };
+
+  const handleCopy = async (label: string, value: string) => {
+    await Clipboard.setStringAsync(value);
+    setCopiedField(label);
+    await haptics.selection();
+    setTimeout(() => setCopiedField((cur) => (cur === label ? null : cur)), 1500);
+  };
+
   const confirmTransfer = (pledgeId: string) => {
     Alert.alert(
       "I've made the transfer",
@@ -349,6 +389,7 @@ export default function DonateScreen() {
   const renderPledgeCard = (pledge: MyPledge) => {
     const isTerminalBad = pledge.status === 'cancelled' || pledge.status === 'expired';
     const activeIndex = PLEDGE_STEPS.findIndex((s) => s.key === pledge.status);
+    const bank = bankPledgeId === pledge.id && pledge.item ? bankByCharity[pledge.item.charity_id] : null;
 
     return (
       <View key={pledge.id} style={{ marginBottom: Layout.cardGap }}>
@@ -407,6 +448,12 @@ export default function DonateScreen() {
             </View>
           )}
 
+          {pledge.status === 'expired' && (
+            <Text style={[Typography.meta, { color: Colors.textSecondary }]}>
+              {`This pledge wasn't paid within 48 hours. If you've already sent the money, ${pledge.charity_name} can still confirm it.`}
+            </Text>
+          )}
+
           {pledge.status === 'received' && (
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: Spacing.sm }}>
               <ReceivedTick />
@@ -429,21 +476,63 @@ export default function DonateScreen() {
               >
                 {pledge.reference}
               </Text>
-              <View style={{ flexDirection: 'row', gap: Spacing.sm }}>
-                {pledge.status === 'pledged' && (
+              {bank && (
+                <View style={{ backgroundColor: Colors.surfaceMuted, borderRadius: BorderRadius.md, paddingHorizontal: Spacing.md }}>
+                  {[
+                    { label: 'Account name', value: bank.bank_account_name },
+                    { label: 'Sort code', value: bank.bank_sort_code },
+                    { label: 'Account number', value: bank.bank_account_number },
+                    { label: 'Reference', value: pledge.reference },
+                  ].map((row, idx) => (
+                    <TouchableOpacity
+                      key={row.label}
+                      onPress={() => row.value && handleCopy(`${pledge.id}-${row.label}`, row.value)}
+                      style={{
+                        flexDirection: 'row',
+                        justifyContent: 'space-between',
+                        alignItems: 'center',
+                        paddingVertical: Spacing.sm,
+                        borderTopWidth: idx === 0 ? 0 : 1,
+                        borderTopColor: Colors.border,
+                      }}
+                    >
+                      <View>
+                        <Text style={[Typography.meta, { color: Colors.textSecondary }]}>{row.label}</Text>
+                        <Text style={[Typography.body, { color: Colors.textPrimary, fontWeight: '500' }]}>
+                          {row.value || '—'}
+                        </Text>
+                      </View>
+                      {copiedField === `${pledge.id}-${row.label}` ? (
+                        <Check size={18} color={Colors.primary} strokeWidth={2} />
+                      ) : (
+                        <Copy size={18} color={Colors.textTertiary} strokeWidth={1.5} />
+                      )}
+                    </TouchableOpacity>
+                  ))}
+                </View>
+              )}
+              <Button
+                label={bank ? 'Hide bank details' : 'Show bank details'}
+                onPress={() => toggleBankDetails(pledge)}
+                variant="ghost"
+                size="sm"
+              />
+              {pledge.status === 'pledged' ? (
+                <View style={{ flexDirection: 'row', gap: Spacing.sm }}>
                   <View style={{ flex: 1 }}>
                     <Button label="I've made the transfer" onPress={() => confirmTransfer(pledge.id)} variant="primary" size="sm" />
                   </View>
-                )}
-                <View style={{ flex: 1 }}>
-                  <Button
-                    label={pledge.status === 'pledged' ? 'Cancel' : 'Cancel pledge'}
-                    onPress={() => cancelPledge(pledge.id)}
-                    variant={pledge.status === 'pledged' ? 'ghost' : 'danger'}
-                    size="sm"
-                  />
+                  <View style={{ flex: 1 }}>
+                    <Button label="Cancel" onPress={() => cancelPledge(pledge.id)} variant="ghost" size="sm" />
+                  </View>
                 </View>
-              </View>
+              ) : (
+                // Once a transfer is claimed only the charity can cancel — they
+                // can check their statement; the DB rejects a volunteer cancel here.
+                <Text style={[Typography.meta, { color: Colors.textSecondary }]}>
+                  Waiting for {pledge.charity_name} to confirm your transfer. If you need to cancel, contact them directly.
+                </Text>
+              )}
             </View>
           )}
         </Card>
