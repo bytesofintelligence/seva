@@ -8,6 +8,9 @@ export const Colors = {
   // Brand
   primary: '#0F6E56', // Primary teal
   primaryTintBg: '#E1F5EE', // Soft teal background
+  onPrimary: '#FCEBC6', // Cream: text and icons on teal
+  accent: '#F5B84B', // Marigold: petals and highlights (fills/icons, not body text)
+  accentSoft: '#FCEBC6', // Cream: flower centre, soft highlight backgrounds
 
   // Neutrals (warm, not cold grey)
   textPrimary: '#2C2C2A', // Titles, main text
@@ -30,7 +33,7 @@ export const Colors = {
   category: {
     teal: { bg: '#E1F5EE', text: '#0F6E56' }, // Support, positive
     coral: { bg: '#FAECE7', text: '#993C1D', icon: '#D85A30' }, // Delivery, Flagship, Volunteer
-    amber: { bg: '#FAEEDA', text: '#BA7517' }, // Empower, nearly full
+    amber: { bg: '#FCEBC6', text: '#9A5B0B', icon: '#F5B84B' }, // Marigold: Empower, nearly full
     blue: { bg: '#E6F1FB', text: '#0C447C' }, // On-site
     purple: { bg: '#EEEDFE', text: '#534AB7' }, // Remote, Act
   },

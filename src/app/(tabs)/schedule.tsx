@@ -39,17 +39,17 @@ interface ApplicationGroup {
 // Status colors for all 7 canonical statuses
 const STATUS_COLORS: Record<ApplicationStatus, { bg: string; text: string }> = {
   // Awaiting review
-  pending: { bg: '#DBEAFE', text: '#0284C7' },
+  pending: Colors.category.blue,
   // Confirmed/Committed (actively coming)
-  confirmed: { bg: '#DCFCE7', text: '#16A34A' },
-  approved: { bg: '#DCFCE7', text: '#16A34A' },
+  confirmed: Colors.category.teal,
+  approved: Colors.category.teal,
   // In action
-  in_progress: { bg: '#FEF3C7', text: '#D97706' },
+  in_progress: Colors.category.amber,
   // Completed
-  completed: { bg: '#DCFCE7', text: '#16A34A' },
+  completed: Colors.category.teal,
   // Not happening
-  rejected: { bg: '#FEE2E2', text: '#DC2626' },
-  cancelled: { bg: '#F3F4F6', text: '#6B7280' },
+  rejected: Colors.category.coral,
+  cancelled: { bg: Colors.surfaceMuted, text: Colors.textSecondary },
 };
 
 export default function ScheduleScreen() {

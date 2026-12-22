@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { View, TouchableOpacity, StyleSheet, useColorScheme, Text } from 'react-native';
 import { usePathname, useRouter } from 'expo-router';
 import { Colors } from '@/constants/theme';
-import { BorderRadius, Spacing } from '@/constants/design-tokens';
+import { BorderRadius, Colors as Brand, Spacing } from '@/constants/design-tokens';
 
 interface Tab {
   name: string;
@@ -71,14 +71,14 @@ export default function CustomTabBar({ tabs, bottomInset = 0 }: CustomTabBarProp
             >
               <Icon
                 size={22}
-                color={active ? '#FFFFFF' : colors.textTertiary}
+                color={active ? Brand.onPrimary : colors.textTertiary}
                 strokeWidth={1.5}
               />
               <Text
                 style={[
                   styles.label,
                   {
-                    color: active ? '#FFFFFF' : colors.textTertiary,
+                    color: active ? Brand.onPrimary : colors.textTertiary,
                     fontWeight: active ? '600' : '500',
                   },
                 ]}

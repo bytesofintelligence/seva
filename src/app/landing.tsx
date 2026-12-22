@@ -1,5 +1,6 @@
 import { View, Text, ScrollView, TouchableOpacity } from 'react-native';
 import { useRouter } from 'expo-router';
+import { Image } from 'expo-image';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { HeartHandshake, Zap, Users, Rocket } from 'lucide-react-native';
 
@@ -18,7 +19,7 @@ const pillars = [
     word: 'Empower',
     description: 'Make real impact',
     icon: Zap,
-    color: Colors.category.amber.text,
+    color: Colors.category.amber.icon,
     bgColor: Colors.category.amber.bg,
   },
   {
@@ -45,21 +46,12 @@ export default function LandingScreen() {
       <ScrollView contentContainerStyle={{ flexGrow: 1, paddingHorizontal: 20, paddingBottom: 16 }}>
         {/* Top section: Logo and branding - moved down to 1/4 of page */}
         <View style={{ alignItems: 'center', gap: 4, paddingTop: 80 }}>
-          {/* Logo mark: 70px teal badge with white HeartHandshake */}
-          <View>
-            <View
-              style={{
-                width: 70,
-                height: 70,
-                borderRadius: BorderRadius.xl,
-                backgroundColor: Colors.primary,
-                justifyContent: 'center',
-                alignItems: 'center',
-              }}
-            >
-              <HeartHandshake size={38} color="white" strokeWidth={1.5} />
-            </View>
-          </View>
+          {/* Logo mark: the marigold (assets/images/logo.png, from assets/App icon.png) */}
+          <Image
+            source={require('../../assets/images/logo.png')}
+            style={{ width: 84, height: 84, borderRadius: BorderRadius.xl }}
+            accessibilityLabel="SEVA marigold logo"
+          />
 
           {/* SEVA wordmark and Sanskrit */}
           <View style={{ alignItems: 'center', gap: 0 }}>

@@ -17,7 +17,7 @@ interface ButtonProps {
 }
 
 /**
- * Primary button: teal fill, white label, pressed state scales to 0.98
+ * Primary button: teal fill, cream label, pressed state scales to 0.98
  */
 export function Button({
   label,
@@ -75,7 +75,7 @@ export function Button({
         ...sizeStyle,
       },
       text: {
-        color: Colors.cardBg,
+        color: Colors.onPrimary,
         ...Typography.button,
         ...(fontSize && { fontSize }),
       },

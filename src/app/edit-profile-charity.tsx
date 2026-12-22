@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { View, ScrollView, TouchableOpacity, Alert } from 'react-native';
+import { View, ScrollView, TouchableOpacity, Alert, Linking } from 'react-native';
 import { useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -11,6 +11,7 @@ import { useAuth } from '@/context/auth-context';
 import { haptics } from '@/lib/haptics';
 import { supabase } from '@/lib/supabase';
 import { withRoleGuard } from '@/components/auth/RoleGate';
+import { SUPPORT_EMAIL } from '@/constants/support';
 
 interface CharityProfile {
   id: string;
@@ -241,6 +242,40 @@ function EditProfileCharityScreen() {
     await haptics.medium();
     await signOut();
     router.replace('/login');
+  };
+
+  // Coordinator accounts can't be deleted directly from the app: the charity,
+  // its sessions and volunteers' sign-ups hang off this account, so deletion
+  // is handled by request (and confirmed with the charity) instead.
+  const handleRequestDeletion = () => {
+    Alert.alert(
+      'Request account deletion',
+      `Deleting a coordinator account also removes ${charity?.name || 'your charity'}, its sessions and its sponsorship items. ` +
+        `We'll open an email to ${SUPPORT_EMAIL}. Send it from your account's email address and we'll confirm with you before deleting anything.`,
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Open email',
+          onPress: async () => {
+            const subject = encodeURIComponent('Account deletion request');
+            const body = encodeURIComponent(
+              `Please delete my SEVA coordinator account and charity.\n\n` +
+                `Account email: ${session?.user.email ?? ''}\n` +
+                `Charity: ${charity?.name ?? ''}\n`
+            );
+            const url = `mailto:${SUPPORT_EMAIL}?subject=${subject}&body=${body}`;
+            try {
+              await Linking.openURL(url);
+            } catch {
+              Alert.alert(
+                'No email app found',
+                `Please email ${SUPPORT_EMAIL} from your account's email address with the subject "Account deletion request".`
+              );
+            }
+          },
+        },
+      ]
+    );
   };
 
   if (loading) {
@@ -599,6 +634,22 @@ function EditProfileCharityScreen() {
           variant="danger"
           size="lg"
         />
+
+        {/* Request account deletion - small text link, matches the volunteer profile */}
+        <View style={{ marginTop: Spacing.lg, paddingTop: Spacing.lg, borderTopWidth: 1, borderTopColor: '#FFE5E5' }}>
+          <TouchableOpacity onPress={handleRequestDeletion} style={{ paddingVertical: Spacing.md }}>
+            <ThemedText
+              style={{
+                textAlign: 'center',
+                color: '#D85A30',
+                fontSize: 13,
+                fontWeight: '500',
+              }}
+            >
+              Request account deletion
+            </ThemedText>
+          </TouchableOpacity>
+        </View>
 
         <View style={{ height: Spacing.xl }} />
       </ScrollView>
