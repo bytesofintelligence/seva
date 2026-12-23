@@ -40,7 +40,12 @@ Google's reviewers need logins that skip charity approval. Gmail's "+" trick mea
    ```sql
    select admin_approve_charity_access('PASTE-THE-ID-HERE');
    ```
-   (Approve real charities the same way.)
+   (Approve real charities the same way. Once a real charity has finished setting up in the app, also give it the "✓ Verified" badge, which otherwise says "Pending verification":
+   ```sql
+   update charities set verified = true
+   where owner_id = (select id from auth.users where email = 'THEIR-EMAIL');
+   ```
+   )
 3. Sign in as the charity in the app and finish charity setup.
 4. Add some content so the app isn't empty for reviewers and testers:
    - one or two opportunities, including one weekly recurring session
