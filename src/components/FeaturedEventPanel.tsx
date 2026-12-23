@@ -7,6 +7,8 @@ import { Spacing, Colors, Typography, BorderRadius, Layout } from '@/constants/d
 interface FeaturedEventPanelProps {
   eventName: string;
   date: string;
+  /** ISO start time; drives the "Tomorrow" / "This Saturday" label. */
+  startsAt?: string | null;
   time: string;
   location: string;
   currentVolunteers: number;
@@ -98,9 +100,27 @@ const CircularProgress = ({
   );
 };
 
+// Relative label for the top-right of the card, from the event's start time.
+export function relativeEventLabel(startsAt: string | null | undefined, fallback: string): string {
+  if (!startsAt) return fallback;
+  const start = new Date(startsAt);
+  if (isNaN(start.getTime())) return fallback;
+  const today = new Date();
+  const dayStart = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+  const days = Math.round((dayStart(start) - dayStart(today)) / 86_400_000);
+  const weekday = start.toLocaleDateString('en-GB', { weekday: 'long' });
+  if (days < 0) return 'Past event';
+  if (days === 0) return 'Today';
+  if (days === 1) return 'Tomorrow';
+  if (days < 7) return `This ${weekday}`;
+  if (days < 14) return `Next ${weekday}`;
+  return `In ${Math.floor(days / 7)} weeks`;
+}
+
 export function FeaturedEventPanel({
   eventName,
   date,
+  startsAt,
   time,
   location,
   currentVolunteers,
@@ -116,7 +136,7 @@ export function FeaturedEventPanel({
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: Spacing.md }}>
         <Tag label="Flagship event" color="coral" />
         <Text style={[Typography.meta, { color: Colors.textSecondary }]}>
-          This Friday
+          {relativeEventLabel(startsAt, date)}
         </Text>
       </View>
 

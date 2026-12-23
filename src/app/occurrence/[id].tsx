@@ -152,6 +152,7 @@ export default function OccurrenceDetailScreen() {
       <FeaturedEventPanel
         eventName={`${occurrence.title} · ${dateLabel}`}
         date={dateLabel}
+        startsAt={occurrence.starts_at}
         time={timeLabel}
         location={occurrence.location}
         currentVolunteers={counts.volunteers_count}

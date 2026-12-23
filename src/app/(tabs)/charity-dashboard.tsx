@@ -769,6 +769,7 @@ function CharityDashboardScreen() {
               : featuredEvent.title
           }
           date={featuredEvent.starts_at ? new Date(featuredEvent.starts_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : 'TBA'}
+          startsAt={featuredEvent.starts_at}
           time={featuredEvent.starts_at ? new Date(featuredEvent.starts_at).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: true }) : ''}
           location={featuredEvent.location}
           currentVolunteers={featuredEvent.volunteers_count}
