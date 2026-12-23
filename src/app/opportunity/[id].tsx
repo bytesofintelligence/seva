@@ -9,6 +9,7 @@ import { Spacing, Colors, BorderRadius, Typography } from '@/constants/design-to
 import { ApplicationModal } from '@/components/ApplicationModal';
 import { LocationCard } from '@/components/LocationCard';
 import { InstagramFeed } from '@/components/InstagramFeed';
+import { ReportLink } from '@/components/ReportLink';
 import { useAuth } from '@/context/auth-context';
 import { supabase } from '@/lib/supabase';
 import { ACTIVE_STATUSES } from '@/types/status';
@@ -520,6 +521,8 @@ export default function OpportunityDetailScreen() {
               {opportunity.description || 'No description available'}
             </ThemedText>
           </View>
+
+          <ReportLink kind="opportunity" id={opportunity.id} name={opportunity.title} />
 
           {/* Spacer for button */}
           <View style={{ height: Spacing.xxl }} />

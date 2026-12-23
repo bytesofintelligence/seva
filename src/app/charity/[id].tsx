@@ -7,6 +7,7 @@ import { Screen, Card } from '@/components/ui';
 import { AvatarDisplay } from '@/components/AvatarDisplay';
 import { ThemedText } from '@/components/themed-text';
 import { InstagramFeedWidget } from '@/components/InstagramFeedWidget';
+import { ReportLink } from '@/components/ReportLink';
 import { Spacing, Colors, BorderRadius, Typography } from '@/constants/design-tokens';
 import { supabase } from '@/lib/supabase';
 
@@ -335,6 +336,8 @@ export default function CharityProfileScreen() {
             charityName={charity.name}
           />
         )}
+
+        <ReportLink kind="charity" id={charity.id} name={charity.name} />
 
         <View style={{ height: Spacing.xl }} />
       </ScrollView>

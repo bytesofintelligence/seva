@@ -68,3 +68,4 @@ The demo charity will be visible to your testers. Name it clearly as a demo, or 
 - [ ] Gmail SMTP working (test with a fresh sign-up)
 - [ ] Supabase free plan: projects pause after 7 days with no activity. Active testers prevent this, but check the dashboard if the app suddenly stops loading.
 - [ ] You know how to approve real charities (section B, step 2)
+- [ ] Reports arrive at seva.app108@gmail.com with the item's ID. Act on them quickly: edit or delete the opportunity or charity in Supabase (Table Editor), or delete the account under Authentication → Users.

@@ -29,6 +29,14 @@ Everything below lives under **Play Console → your app → Policy and programs
 - Category: **All other app types**
 - Violence, fear, sexuality, language, controlled substances, crude humour, gambling: **No** to all
 - Does the app allow users to interact or exchange content with other users? **Yes** (charities publish opportunities and sponsorship items; volunteers share profile details and notes with charities they sign up to)
+- **User content sharing** section:
+  - Users interact or exchange content (text, images)? **Yes**
+  - Is shared, user-generated content the primary source of content? **Yes**
+  - Public sharing of nudity? **No**. Graphic violence? **No**
+  - Ability to block users or user-generated content? **No**
+  - Ability to report users or user-generated content? **Yes** ("Report this opportunity / charity" links, which email support)
+  - Chat moderation? **No** (there is no chat)
+  - Interactions limited to invited friends only? **No**
 - Does the app share the user's current physical location with other users? **No**
 - Does the app allow users to purchase digital goods? **No**
 - Does the app contain unrestricted internet access or a web browser? **No**
