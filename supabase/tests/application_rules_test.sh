@@ -218,6 +218,12 @@ as $CARA authenticated "select 1 where delete_volunteer_account()->>'success' = 
 is "select count(*) from charities where id='$CHARITY';" 1 "...so the charity and its sessions survive"
 
 echo
+echo "== V. 032: charity accounts cannot sign up =="
+as $CARA authenticated "$(apply $CARA $O_AUTO pending 1)"     DENY  "coordinator signs up for their OWN opportunity"
+as $DAN  authenticated "$(apply $DAN $O_LAST pending 1)"      DENY  "coordinator signs up for ANOTHER charity's opportunity"
+as $V5   authenticated "$(apply $V5 $O_DAN pending 1)"        ALLOW "volunteer can still sign up"
+
+echo
 echo "== U. role and profile privacy re-check (025/027/028) =="
 as $V2 authenticated "insert into profiles (id, role, full_name) values ('$V2','volunteer','x') on conflict (id) do update set role='charity' returning id;" DENY "upsert trick: insert as volunteer, conflict-update to charity"
 as $V2 authenticated "select role from profiles where id='$V2' and role='volunteer';" ALLOW "...role is still volunteer"

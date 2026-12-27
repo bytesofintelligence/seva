@@ -1,7 +1,7 @@
 import { useEffect, useState, useCallback } from 'react';
 import { View, TouchableOpacity, FlatList, ActivityIndicator, Text, Alert } from 'react-native';
 import { useRouter, useFocusEffect } from 'expo-router';
-import { MoreHorizontal } from 'lucide-react-native';
+import { MoreHorizontal, Pencil } from 'lucide-react-native';
 
 import { Screen, Card, Button, Tag } from '@/components/ui';
 import { AvatarDisplay } from '@/components/AvatarDisplay';
@@ -130,7 +130,7 @@ const statusColorMap: Record<string, { bg: string; text: string }> = {
 // An opportunity only counts as past once its whole day is over — i.e. from
 // midnight (Europe/London) of the following day. This keeps Friday's event
 // listed as upcoming while it's actually running on Friday evening, matching
-// the flagship panel above.
+// the pinned panel above.
 const isPastOpportunity = (item: { starts_at: string | null }) =>
   !!item.starts_at && item.starts_at < startOfTodayIso();
 
@@ -667,11 +667,19 @@ function CharityDashboardScreen() {
               label="View"
               onPress={() => router.push(`/opportunity/${item.id}/applications`)}
               variant="ghost"
+              size="sm"
+            />
+            <Button
+              label="Edit"
+              onPress={() => router.push({ pathname: '/edit-opportunity/[id]', params: { id: item.id } })}
+              variant="ghost"
+              size="sm"
             />
             <Button
               label="Delete"
               onPress={() => handleDeleteOpportunity(item.id, item.title)}
               variant="danger"
+              size="sm"
             />
           </View>
         </View>
@@ -775,6 +783,17 @@ function CharityDashboardScreen() {
           currentVolunteers={featuredEvent.volunteers_count}
           targetVolunteers={featuredEvent.target_volunteers || 0}
           signupCount={featuredEvent.signups_count}
+          onPressSignups={() =>
+            router.push({ pathname: '/opportunity/[id]/applications', params: { id: featuredEvent.id } })
+          }
+          onPressView={() => router.push({ pathname: '/opportunity/[id]', params: { id: featuredEvent.id } })}
+          onPressEdit={() =>
+            // A pinned weekly event is edited as a series (pinning lives on the
+            // series); a one-off is edited directly.
+            featuredEvent.series_id
+              ? router.push({ pathname: '/edit-series/[id]', params: { id: featuredEvent.series_id } })
+              : router.push({ pathname: '/edit-opportunity/[id]', params: { id: featuredEvent.id } })
+          }
         />
       )}
 
@@ -976,15 +995,27 @@ function CharityDashboardScreen() {
                         {s.upcomingCount} upcoming date{s.upcomingCount === 1 ? '' : 's'}
                       </Text>
                     </View>
-                    <TouchableOpacity
-                      onPress={(e) => {
-                        e.stopPropagation();
-                        setSeriesActionSheetItem(s);
-                      }}
-                      hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-                    >
-                      <MoreHorizontal size={20} color={Colors.textSecondary} />
-                    </TouchableOpacity>
+                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: Spacing.md }}>
+                      <TouchableOpacity
+                        onPress={(e) => {
+                          e.stopPropagation();
+                          router.push({ pathname: '/edit-series/[id]', params: { id: s.id } });
+                        }}
+                        hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+                        accessibilityLabel="Edit this series"
+                      >
+                        <Pencil size={18} color={Colors.primary} strokeWidth={1.75} />
+                      </TouchableOpacity>
+                      <TouchableOpacity
+                        onPress={(e) => {
+                          e.stopPropagation();
+                          setSeriesActionSheetItem(s);
+                        }}
+                        hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+                      >
+                        <MoreHorizontal size={20} color={Colors.textSecondary} />
+                      </TouchableOpacity>
+                    </View>
                   </View>
 
                   {s.nextOccurrence && (
@@ -1015,8 +1046,10 @@ function CharityDashboardScreen() {
       {opportunities.length > 0 ? (
         <>
           {(() => {
+            // The pinned event already has the big card at the top, so it
+            // isn't repeated here.
             const upcoming = opportunities
-              .filter((o) => !isPastOpportunity(o))
+              .filter((o) => !isPastOpportunity(o) && o.id !== featuredEvent?.id)
               .sort((a, b) => {
                 const aTime = a.starts_at ? new Date(a.starts_at).getTime() : Infinity;
                 const bTime = b.starts_at ? new Date(b.starts_at).getTime() : Infinity;

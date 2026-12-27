@@ -158,14 +158,13 @@ export default function OccurrenceDetailScreen() {
         currentVolunteers={counts.volunteers_count}
         targetVolunteers={occurrence.target_volunteers || 0}
         signupCount={counts.signups_count}
+        onPressSignups={() =>
+          router.push({ pathname: '/opportunity/[id]/applications', params: { id: occurrence.id } })
+        }
+        onPressEdit={() => router.push({ pathname: '/edit-opportunity/[id]', params: { id: occurrence.id } })}
       />
 
       <View style={{ gap: Spacing.md }}>
-        <Button
-          label="View volunteers"
-          onPress={() => router.push({ pathname: '/opportunity/[id]/applications', params: { id: occurrence.id } })}
-          variant="ghost"
-        />
         {occurrence.status === 'active' && (
           <Button label="Cancel this occurrence" onPress={handleCancel} variant="danger" />
         )}

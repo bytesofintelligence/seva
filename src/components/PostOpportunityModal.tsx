@@ -837,7 +837,7 @@ export function PostOpportunityModal({
                 editable={!loading}
               />
 
-              {/* Featured Event Toggle */}
+              {/* Pin to top toggle */}
               <View>
                 <ThemedText
                   style={{
@@ -847,10 +847,10 @@ export function PostOpportunityModal({
                     marginBottom: Spacing.md,
                   }}
                 >
-                  Mark as Flagship Event?
+                  Pin to the top?
                 </ThemedText>
                 <ThemedText style={{ color: Colors.textSecondary, fontSize: 13, marginBottom: Spacing.md }}>
-                  Your flagship event is pinned to the top of the volunteer app and stays visible even once full. Only one event can be flagship — marking this one will un-flag whichever event currently holds that spot.
+                  A pinned opportunity sits at the top of the Browse page for volunteers and gets the big progress card on your dashboard. You can pin one at a time, so pinning this one unpins any other.
                 </ThemedText>
                 <View style={{ flexDirection: 'row', gap: Spacing.sm }}>
                   <TouchableOpacity
@@ -873,7 +873,7 @@ export function PostOpportunityModal({
                         textAlign: 'center',
                       }}
                     >
-                      Regular
+                      Not pinned
                     </ThemedText>
                   </TouchableOpacity>
 
@@ -897,7 +897,7 @@ export function PostOpportunityModal({
                         textAlign: 'center',
                       }}
                     >
-                      ✨ Flagship
+                      📌 Pinned
                     </ThemedText>
                   </TouchableOpacity>
                 </View>

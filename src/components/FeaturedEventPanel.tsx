@@ -1,7 +1,7 @@
-import { View, Text } from 'react-native';
+import { View, Text, TouchableOpacity } from 'react-native';
+import { Pencil } from 'lucide-react-native';
 import Svg, { Circle, G } from 'react-native-svg';
-import { Tag } from '@/components/ui';
-import { Card } from '@/components/ui';
+import { Button, Card, Tag } from '@/components/ui';
 import { Spacing, Colors, Typography, BorderRadius, Layout } from '@/constants/design-tokens';
 
 interface FeaturedEventPanelProps {
@@ -14,6 +14,12 @@ interface FeaturedEventPanelProps {
   currentVolunteers: number;
   targetVolunteers: number;
   signupCount: number;
+  /** Opens the sign-up list (Volunteers and Sign-ups cells, "See sign-ups"). */
+  onPressSignups?: () => void;
+  /** Opens the opportunity as volunteers see it. */
+  onPressView?: () => void;
+  /** Opens the edit form. */
+  onPressEdit?: () => void;
 }
 
 const CircularProgress = ({
@@ -126,18 +132,32 @@ export function FeaturedEventPanel({
   currentVolunteers,
   targetVolunteers,
   signupCount,
+  onPressSignups,
+  onPressView,
+  onPressEdit,
 }: FeaturedEventPanelProps) {
   const isTargetReached = currentVolunteers >= targetVolunteers;
   const moreNeeded = Math.max(0, targetVolunteers - currentVolunteers);
 
   return (
     <Card padding="lg" style={{ marginBottom: Spacing.xl }}>
-      {/* Top row: Flagship tag + date */}
+      {/* Top row: Pinned tag + date */}
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: Spacing.md }}>
-        <Tag label="Flagship event" color="coral" />
-        <Text style={[Typography.meta, { color: Colors.textSecondary }]}>
-          {relativeEventLabel(startsAt, date)}
-        </Text>
+        <Tag label="📌 Pinned" color="coral" />
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: Spacing.md }}>
+          <Text style={[Typography.meta, { color: Colors.textSecondary }]}>
+            {relativeEventLabel(startsAt, date)}
+          </Text>
+          {onPressEdit && (
+            <TouchableOpacity
+              onPress={onPressEdit}
+              hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+              accessibilityLabel="Edit this opportunity"
+            >
+              <Pencil size={18} color={Colors.primary} strokeWidth={1.75} />
+            </TouchableOpacity>
+          )}
+        </View>
       </View>
 
       {/* Event title */}
@@ -187,7 +207,10 @@ export function FeaturedEventPanel({
         }}
       >
         {/* Volunteers cell */}
-        <View
+        <TouchableOpacity
+          onPress={onPressSignups}
+          disabled={!onPressSignups}
+          activeOpacity={0.7}
           style={{
             flex: 1,
             backgroundColor: Colors.surfaceMuted,
@@ -200,12 +223,15 @@ export function FeaturedEventPanel({
             {currentVolunteers}
           </Text>
           <Text style={[Typography.statLabel, { color: Colors.textSecondary }]}>
-            Volunteers
+            Volunteers{onPressSignups ? ' ›' : ''}
           </Text>
-        </View>
+        </TouchableOpacity>
 
         {/* Sign-ups cell */}
-        <View
+        <TouchableOpacity
+          onPress={onPressSignups}
+          disabled={!onPressSignups}
+          activeOpacity={0.7}
           style={{
             flex: 1,
             backgroundColor: Colors.surfaceMuted,
@@ -218,9 +244,9 @@ export function FeaturedEventPanel({
             {signupCount}
           </Text>
           <Text style={[Typography.statLabel, { color: Colors.textSecondary }]}>
-            Sign-ups
+            Sign-ups{onPressSignups ? ' ›' : ''}
           </Text>
-        </View>
+        </TouchableOpacity>
 
         {/* To Target cell */}
         <View
@@ -245,6 +271,26 @@ export function FeaturedEventPanel({
       <Text style={[Typography.meta, { color: Colors.textTertiary, textAlign: 'center' }]}>
         Sign-ups stay open past {targetVolunteers} to cover no-shows
       </Text>
+
+      {(onPressSignups || onPressView || onPressEdit) && (
+        <View style={{ flexDirection: 'row', gap: Spacing.sm, marginTop: Spacing.lg }}>
+          {onPressSignups && (
+            <View style={{ flex: 1 }}>
+              <Button label="See sign-ups" onPress={onPressSignups} variant="primary" />
+            </View>
+          )}
+          {onPressView && (
+            <View style={{ flex: 1 }}>
+              <Button label="View" onPress={onPressView} variant="ghost" />
+            </View>
+          )}
+          {onPressEdit && (
+            <View style={{ flex: 1 }}>
+              <Button label="Edit" onPress={onPressEdit} variant="ghost" />
+            </View>
+          )}
+        </View>
+      )}
     </Card>
   );
 }

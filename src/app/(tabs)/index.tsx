@@ -176,7 +176,7 @@ export default function HomeScreen() {
 
         // Filter opportunities: show if no application OR if cancelled (withdrawn - they can re-apply)
         // Hide if: rejected, confirmed, approved, in_progress, or completed
-        // Also hide opportunities that are at max capacity (except featured events which always show)
+        // Also hide opportunities that are at max capacity (pinned ones too: they behave like any other)
         // Also exclude opportunities with past dates (starts_at is in the past)
         const now = new Date();
         const enrichedData = data
@@ -198,8 +198,8 @@ export default function HomeScreen() {
             // Determine effective cap: use max_volunteers if set, otherwise use target_volunteers (no overbooking by default)
             const effectiveCap = opp.max_volunteers !== null ? opp.max_volunteers : opp.target_volunteers;
 
-            // Hide if opportunity is at capacity (but keep featured events visible so they show "Full & Overbooked")
-            if (effectiveCap !== null && volunteerCount >= effectiveCap && !opp.featured) {
+            // Hide if opportunity is at capacity
+            if (effectiveCap !== null && volunteerCount >= effectiveCap) {
               return false;
             }
 
@@ -287,7 +287,7 @@ export default function HomeScreen() {
   };
 
   // Filter and search logic
-  const { featuredOpportunities, regularOpportunities } = useMemo(() => {
+  const visibleOpportunities = useMemo(() => {
     const filtered = opportunities.filter((opp) => {
       // Type filter
       if (selectedFilter !== "all" && opp.type !== selectedFilter) {
@@ -307,10 +307,8 @@ export default function HomeScreen() {
       return true;
     });
 
-    return {
-      featuredOpportunities: filtered.filter((opp) => opp.featured),
-      regularOpportunities: filtered.filter((opp) => !opp.featured),
-    };
+    // Pinned opportunities go first; otherwise keep the date order.
+    return [...filtered.filter((opp) => opp.featured), ...filtered.filter((opp) => !opp.featured)];
   }, [opportunities, selectedFilter, searchQuery]);
 
   const formatDateTime = (isoString: string | null) => {
@@ -346,148 +344,6 @@ export default function HomeScreen() {
     return nearlyFull ? "amber" : "teal";
   };
 
-  const getUrgencyMessage = (volunteersCount: number, target: number) => {
-    if (target === 0) return null;
-    const ratio = Math.min(1, volunteersCount / target);
-    if (volunteersCount === 0) return "Be the first to sign up!";
-    if (ratio < 0.34) return "We need your help — spots are wide open";
-    if (ratio < 0.7) return "Halfway there! Help us reach full capacity";
-    if (ratio < 1) return "Almost full — grab a spot before they run out";
-    return null;
-  };
-
-  const renderFeaturedCard = (item: Opportunity) => {
-    const { date, time } = formatDateTime(item.starts_at);
-    const volunteersCount =
-      item.opportunity_volunteer_counts?.volunteers_count || 0;
-
-    // Determine effective cap
-    const effectiveCap = item.max_volunteers !== null ? item.max_volunteers : item.target_volunteers;
-    const isFull = effectiveCap !== null && volunteersCount >= effectiveCap;
-    const target = item.target_volunteers || 0;
-    const fillRatio = target > 0 ? Math.min(1, volunteersCount / target) : 0;
-    const urgencyMessage = getUrgencyMessage(volunteersCount, target);
-
-    return (
-      <TouchableOpacity
-        key={item.id}
-        onPress={() => handleCardPress(item)}
-        style={{ marginBottom: Spacing.lg }}
-      >
-        <Card padding="lg" backgroundColor={Colors.cardBg}>
-          {/* Top row: Flagship tag + Full indicator */}
-          <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: Spacing.md }}>
-            <Tag label="Flagship event" color="coral" />
-            <View style={{ flexDirection: "row", alignItems: "center", gap: Spacing.sm }}>
-              {isFull && (
-                <Text style={{ ...Typography.badge, color: Colors.category.amber.text }}>
-                  FULL & OVERBOOKED
-                </Text>
-              )}
-              <CharityLogo charity={item.charities} />
-            </View>
-          </View>
-
-          {/* Title: 18px / 500 */}
-          <Text style={[Typography.heroTitle, { color: Colors.textPrimary, marginBottom: Spacing.md }]}>
-            {item.title}
-          </Text>
-
-          {/* Meta row: date, time, location */}
-          <View style={{ gap: Spacing.sm, marginBottom: Spacing.md }}>
-            {item.starts_at && (
-              <View style={{ flexDirection: "row", gap: Spacing.sm, alignItems: "center" }}>
-                <Clock size={16} color={Colors.textTertiary} strokeWidth={1.5} />
-                <Text style={[Typography.meta, { color: Colors.textSecondary }]}>
-                  {date} at {time}
-                </Text>
-              </View>
-            )}
-            <View style={{ flexDirection: "row", gap: Spacing.sm, alignItems: "center" }}>
-              <MapPin size={16} color={Colors.textTertiary} strokeWidth={1.5} />
-              <Text style={[Typography.meta, { color: Colors.textSecondary }]}>
-                {item.location}
-              </Text>
-            </View>
-          </View>
-
-          {/* Divider */}
-          <View style={{ height: 1, backgroundColor: Colors.border, marginBottom: Spacing.md }} />
-
-          {/* Volunteers signed up */}
-          <View style={{ marginBottom: Spacing.md }}>
-            <View
-              style={{
-                flexDirection: "row",
-                justifyContent: "space-between",
-                alignItems: "center",
-                marginBottom: Spacing.sm,
-              }}
-            >
-              <Text style={[Typography.body, { color: Colors.textSecondary }]}>
-                {volunteersCount} {volunteersCount === 1 ? "volunteer" : "volunteers"} signed up
-                {target > 0 ? ` of ${target}` : ""}
-              </Text>
-              {target > 0 && !isFull && (
-                <Text
-                  style={[
-                    Typography.badge,
-                    { color: fillRatio < 0.34 ? Colors.category.amber.text : Colors.category.teal.text },
-                  ]}
-                >
-                  {Math.round(fillRatio * 100)}%
-                </Text>
-              )}
-            </View>
-
-            {target > 0 && (
-              <View
-                style={{
-                  height: 8,
-                  borderRadius: 4,
-                  backgroundColor: Colors.category.teal.bg,
-                  overflow: "hidden",
-                }}
-              >
-                <View
-                  style={{
-                    height: "100%",
-                    width: `${fillRatio * 100}%`,
-                    borderRadius: 4,
-                    backgroundColor: isFull
-                      ? Colors.category.amber.text
-                      : fillRatio < 0.34
-                      ? Colors.category.amber.text
-                      : Colors.primary,
-                  }}
-                />
-              </View>
-            )}
-
-            {urgencyMessage && (
-              <Text
-                style={[
-                  Typography.meta,
-                  { color: fillRatio < 0.34 ? Colors.category.amber.text : Colors.textSecondary, marginTop: Spacing.sm },
-                ]}
-              >
-                {urgencyMessage}
-              </Text>
-            )}
-          </View>
-
-          {/* Full-width button */}
-          <Button
-            label={isFull ? "Event is full" : item.series_id ? "Choose a date" : "Count me in"}
-            onPress={() => handleCardPress(item)}
-            variant={isFull ? "ghost" : "primary"}
-            disabled={isFull}
-          />
-        </Card>
-      </TouchableOpacity>
-    );
-  };
-
   const handleCardPress = (item: Opportunity) => {
     if (item.series_id) {
       setDateSheetSeries({ id: item.series_id, title: item.title });
@@ -516,8 +372,9 @@ export default function HomeScreen() {
           <View style={{ flexDirection: "row", alignItems: "flex-start", gap: Spacing.md }}>
             <View style={{ flex: 1 }}>
               {/* Category tag + repeating badge */}
-              {(item.type || recurrenceType) && (
-                <View style={{ flexDirection: "row", alignItems: "center", gap: Spacing.sm, marginBottom: Spacing.md }}>
+              {(item.featured || item.type || recurrenceType) && (
+                <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: Spacing.sm, marginBottom: Spacing.md }}>
+                  {item.featured && <Tag label="📌 Pinned" color="coral" />}
                   {item.type && (
                     <Tag
                       label={formatTagLabel(item.type)}
@@ -598,9 +455,7 @@ export default function HomeScreen() {
                 },
               ]}
             >
-              {item.featured && volunteersCount >= target
-                ? `+${volunteersCount - target} extra`
-                : `${spotsLeft} of ${target} left`}
+              {`${spotsLeft} of ${target} left`}
             </Text>
           </View>
         </Card>
@@ -780,35 +635,17 @@ export default function HomeScreen() {
       {/* Opportunities List */}
       {loading ? (
         renderLoadingSkeleton()
-      ) : featuredOpportunities.length > 0 ||
-        regularOpportunities.length > 0 ? (
-        <View>
-          {/* Featured Opportunities */}
-          {featuredOpportunities.length > 0 && (
-            <View style={{ marginBottom: Spacing.xl }}>
-              <Text style={[Typography.body, { color: Colors.textSecondary, marginBottom: Spacing.md }]}>
-                This week's big one
-              </Text>
-              {featuredOpportunities.map((opp) => renderFeaturedCard(opp))}
-            </View>
-          )}
-
-          {/* Regular Opportunities */}
-          {regularOpportunities.length > 0 && (
-            <View>
-              <FlatList
-                data={regularOpportunities}
-                renderItem={renderOpportunityCard}
-                keyExtractor={(item) => item.id}
-                scrollEnabled={false}
-                contentContainerStyle={{
-                  gap: Layout.cardGap,
-                  paddingBottom: Spacing.xl,
-                }}
-              />
-            </View>
-          )}
-        </View>
+      ) : visibleOpportunities.length > 0 ? (
+        <FlatList
+          data={visibleOpportunities}
+          renderItem={renderOpportunityCard}
+          keyExtractor={(item) => item.id}
+          scrollEnabled={false}
+          contentContainerStyle={{
+            gap: Layout.cardGap,
+            paddingBottom: Spacing.xl,
+          }}
+        />
       ) : (
         renderEmptyState()
       )}

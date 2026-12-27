@@ -304,10 +304,10 @@ function EditSeriesTemplateScreen() {
 
         <View>
           <ThemedText style={{ color: Colors.textPrimary, fontSize: 14, fontWeight: '600', marginBottom: Spacing.md }}>
-            Mark as Flagship Event?
+            Pin to the top?
           </ThemedText>
           <ThemedText style={{ color: Colors.textSecondary, fontSize: 13, marginBottom: Spacing.md }}>
-            Your flagship event is pinned to the top of the volunteer app and stays visible even once full. Only one event can be flagship — marking this one will un-flag whichever event currently holds that spot.
+            A pinned opportunity sits at the top of the Browse page for volunteers and gets the big progress card on your dashboard. You can pin one at a time, so pinning this one unpins any other.
           </ThemedText>
           <View style={{ flexDirection: 'row', gap: Spacing.sm }}>
             <TouchableOpacity
@@ -315,14 +315,14 @@ function EditSeriesTemplateScreen() {
               disabled={saving}
               style={{ flex: 1, paddingVertical: Spacing.md, borderRadius: BorderRadius.md, backgroundColor: featured ? Colors.surfaceMuted : Colors.primary, borderWidth: featured ? 1 : 0, borderColor: Colors.border }}
             >
-              <ThemedText style={{ color: featured ? Colors.textPrimary : Colors.cardBg, fontWeight: '600', textAlign: 'center' }}>Regular</ThemedText>
+              <ThemedText style={{ color: featured ? Colors.textPrimary : Colors.cardBg, fontWeight: '600', textAlign: 'center' }}>Not pinned</ThemedText>
             </TouchableOpacity>
             <TouchableOpacity
               onPress={() => setFeatured(true)}
               disabled={saving}
               style={{ flex: 1, paddingVertical: Spacing.md, borderRadius: BorderRadius.md, backgroundColor: featured ? Colors.primary : Colors.surfaceMuted, borderWidth: !featured ? 1 : 0, borderColor: Colors.border }}
             >
-              <ThemedText style={{ color: featured ? Colors.cardBg : Colors.textPrimary, fontWeight: '600', textAlign: 'center' }}>✨ Flagship</ThemedText>
+              <ThemedText style={{ color: featured ? Colors.cardBg : Colors.textPrimary, fontWeight: '600', textAlign: 'center' }}>📌 Pinned</ThemedText>
             </TouchableOpacity>
           </View>
         </View>

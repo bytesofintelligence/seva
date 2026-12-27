@@ -33,6 +33,7 @@ interface Opportunity {
     description: string | null;
     instagram_handle?: string | null;
     verified?: boolean | null;
+    owner_id?: string | null;
   } | null;
 }
 
@@ -58,7 +59,7 @@ const formatTagLabel = (type: string | null): string => {
 export default function OpportunityDetailScreen() {
   const router = useRouter();
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { session } = useAuth();
+  const { session, role } = useAuth();
   const [opportunity, setOpportunity] = useState<Opportunity | null>(null);
   const [volunteerCount, setVolunteerCount] = useState<VolunteerCount | null>(null);
   const [loading, setLoading] = useState(true);
@@ -131,7 +132,8 @@ export default function OpportunityDetailScreen() {
             name,
             description,
             instagram_handle,
-            verified
+            verified,
+            owner_id
           )
         `
         )
@@ -173,6 +175,8 @@ export default function OpportunityDetailScreen() {
       setLoading(false);
     }
   };
+
+  const isOwner = !!session?.user.id && opportunity?.charities?.owner_id === session.user.id;
 
   const handleApplySuccess = () => {
     setShowApplicationModal(false);
@@ -547,27 +551,56 @@ export default function OpportunityDetailScreen() {
           borderTopColor: Colors.surfaceMuted,
         }}
       >
-        <Button
-          label={
-            userApplicationStatus
-              ? `${userApplicationStatus.charAt(0).toUpperCase() + userApplicationStatus.slice(1)}`
-              : isFull
-                ? 'Opportunity Full'
-                : 'Offer to Help'
-          }
-          onPress={() => {
-            if (!userApplicationStatus) {
-              setShowApplicationModal(true);
+        {role === 'charity' ? (
+          // Charity accounts never sign up as volunteers. The owner gets
+          // shortcuts to manage the listing; other charities just read it.
+          isOwner ? (
+            <View style={{ flexDirection: 'row', gap: Spacing.sm }}>
+              <View style={{ flex: 1 }}>
+                <Button
+                  label="✏️ Edit"
+                  onPress={() => router.push({ pathname: '/edit-opportunity/[id]', params: { id: opportunity!.id } })}
+                  variant="ghost"
+                  size="lg"
+                />
+              </View>
+              <View style={{ flex: 1 }}>
+                <Button
+                  label="Sign-ups"
+                  onPress={() => router.push({ pathname: '/opportunity/[id]/applications', params: { id: opportunity!.id } })}
+                  variant="primary"
+                  size="lg"
+                />
+              </View>
+            </View>
+          ) : (
+            <ThemedText style={{ color: Colors.textSecondary, textAlign: 'center' }}>
+              {"This is how volunteers see this opportunity. Charity accounts can't sign up."}
+            </ThemedText>
+          )
+        ) : (
+          <Button
+            label={
+              userApplicationStatus
+                ? `${userApplicationStatus.charAt(0).toUpperCase() + userApplicationStatus.slice(1)}`
+                : isFull
+                  ? 'Opportunity Full'
+                  : 'Offer to Help'
             }
-          }}
-          disabled={isFull || !!userApplicationStatus}
-          variant={userApplicationStatus ? 'ghost' : 'primary'}
-          size="lg"
-        />
+            onPress={() => {
+              if (!userApplicationStatus) {
+                setShowApplicationModal(true);
+              }
+            }}
+            disabled={isFull || !!userApplicationStatus}
+            variant={userApplicationStatus ? 'ghost' : 'primary'}
+            size="lg"
+          />
+        )}
       </View>
 
       {/* Application Modal */}
-      {opportunity && (
+      {opportunity && role !== 'charity' && (
         <ApplicationModal
           visible={showApplicationModal}
           opportunityId={opportunity.id}
