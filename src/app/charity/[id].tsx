@@ -20,6 +20,7 @@ interface CharityProfile {
   description: string | null;
   mission: string | null;
   website: string | null;
+  contact_name: string | null;
   contact_email: string | null;
   contact_phone: string | null;
   operating_areas: string | null;
@@ -314,6 +315,12 @@ export default function CharityProfileScreen() {
                 🌐 {charity.website}
               </ThemedText>
             </TouchableOpacity>
+          )}
+
+          {charity.contact_name && (
+            <ThemedText style={{ color: Colors.textPrimary, marginBottom: Spacing.md }}>
+              👤 {charity.contact_name}
+            </ThemedText>
           )}
 
           {charity.contact_email && (

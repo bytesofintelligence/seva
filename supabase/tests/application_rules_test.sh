@@ -224,6 +224,14 @@ as $DAN  authenticated "$(apply $DAN $O_LAST pending 1)"      DENY  "coordinator
 as $V5   authenticated "$(apply $V5 $O_DAN pending 1)"        ALLOW "volunteer can still sign up"
 
 echo
+echo "== W. 033: charity verified badge is admin-only; contact name =="
+as $CARA authenticated "update charities set verified=true where id='$CHARITY' and not verified returning id;" ALLOW "coordinator's update statement runs..."
+is "select verified::text from charities where id='$CHARITY';" false        "...but the charity is still NOT verified"
+"${P[@]}" -q -c "update charities set verified=true where id='$CHARITY';" >/dev/null
+as $CARA authenticated "update charities set verified=false, contact_name='Priya' where id='$CHARITY' returning id;" ALLOW "coordinator edits contact name (and tries to un-verify)"
+is "select verified::text || '/' || contact_name from charities where id='$CHARITY';" "true/Priya" "...contact saved, verified kept by admin"
+
+echo
 echo "== U. role and profile privacy re-check (025/027/028) =="
 as $V2 authenticated "insert into profiles (id, role, full_name) values ('$V2','volunteer','x') on conflict (id) do update set role='charity' returning id;" DENY "upsert trick: insert as volunteer, conflict-update to charity"
 as $V2 authenticated "select role from profiles where id='$V2' and role='volunteer';" ALLOW "...role is still volunteer"

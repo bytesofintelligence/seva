@@ -20,6 +20,7 @@ interface CharityProfile {
   mission: string | null;
   description: string | null;
   website: string | null;
+  contact_name: string | null;
   contact_email: string | null;
   contact_phone: string | null;
   operating_areas?: string | null;
@@ -55,6 +56,7 @@ function EditProfileCharityScreen() {
   const [mission, setMission] = useState('');
   const [description, setDescription] = useState('');
   const [website, setWebsite] = useState('');
+  const [contactName, setContactName] = useState('');
   const [contactEmail, setContactEmail] = useState('');
   const [contactPhone, setContactPhone] = useState('');
   const [operatingAreas, setOperatingAreas] = useState('');
@@ -86,7 +88,7 @@ function EditProfileCharityScreen() {
       // Fetch charity owned by this user
       const { data, error: fetchError } = await supabase
         .from('charities')
-        .select('id, name, avatar_url, mission, description, website, contact_email, contact_phone, operating_areas, how_it_works, key_services, volunteer_requirements, charity_reg_status, charity_number, charity_country, instagram_handle, twitter_handle, facebook_url')
+        .select('id, name, avatar_url, mission, description, website, contact_name, contact_email, contact_phone, operating_areas, how_it_works, key_services, volunteer_requirements, charity_reg_status, charity_number, charity_country, instagram_handle, twitter_handle, facebook_url')
         .eq('owner_id', session.user.id)
         .single();
 
@@ -102,6 +104,7 @@ function EditProfileCharityScreen() {
       setMission(data.mission || '');
       setDescription(data.description || '');
       setWebsite(data.website || '');
+      setContactName(data.contact_name || '');
       setContactEmail(data.contact_email || '');
       setContactPhone(data.contact_phone || '');
       setOperatingAreas(data.operating_areas || '');
@@ -174,6 +177,7 @@ function EditProfileCharityScreen() {
           mission: mission.trim() || null,
           description: description.trim() || null,
           website: website.trim() || null,
+          contact_name: contactName.trim() || null,
           contact_email: contactEmail.trim() || null,
           contact_phone: contactPhone.trim() || null,
           operating_areas: operatingAreas.trim() || null,
@@ -371,6 +375,15 @@ function EditProfileCharityScreen() {
             value={website}
             onChangeText={setWebsite}
             keyboardType="url"
+          />
+
+          {/* Point of contact */}
+          <Input
+            label="Point of contact (optional)"
+            placeholder="e.g. Priya Desai"
+            value={contactName}
+            onChangeText={setContactName}
+            autoComplete="name"
           />
 
           {/* Contact Email */}

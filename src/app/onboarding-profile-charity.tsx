@@ -19,6 +19,7 @@ interface CharityProfile {
   mission: string | null;
   description: string | null;
   website: string | null;
+  contact_name: string | null;
   contact_email: string | null;
   contact_phone: string | null;
   charity_reg_status?: string | null;
@@ -40,6 +41,7 @@ function OnboardingProfileCharityScreen() {
   const [mission, setMission] = useState('');
   const [description, setDescription] = useState('');
   const [website, setWebsite] = useState('');
+  const [contactName, setContactName] = useState('');
   const [contactEmail, setContactEmail] = useState('');
   const [contactPhone, setContactPhone] = useState('');
   const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
@@ -68,6 +70,7 @@ function OnboardingProfileCharityScreen() {
         setMission(data.mission || '');
         setDescription(data.description || '');
         setWebsite(data.website || '');
+        setContactName(data.contact_name || '');
         setContactEmail(data.contact_email || '');
         setContactPhone(data.contact_phone || '');
         setAvatarUrl(data.avatar_url);
@@ -135,6 +138,7 @@ function OnboardingProfileCharityScreen() {
           mission: mission.trim() || null,
           description: description.trim() || null,
           website: website.trim() || null,
+          contact_name: contactName.trim() || null,
           contact_email: contactEmail.trim() || null,
           contact_phone: contactPhone.trim() || null,
           charity_reg_status: charityRegStatus || null,
@@ -294,6 +298,15 @@ function OnboardingProfileCharityScreen() {
             value={website}
             onChangeText={setWebsite}
             keyboardType="url"
+          />
+
+          {/* Point of contact */}
+          <Input
+            label="Point of contact (optional)"
+            placeholder="e.g. Priya Desai"
+            value={contactName}
+            onChangeText={setContactName}
+            autoComplete="name"
           />
 
           {/* Contact Email */}
