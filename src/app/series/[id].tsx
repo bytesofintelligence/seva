@@ -1,5 +1,6 @@
 import { useCallback, useState } from 'react';
 import { View, Text, ActivityIndicator, FlatList, TouchableOpacity, Alert } from 'react-native';
+import { Pencil } from 'lucide-react-native';
 import { useLocalSearchParams, useRouter, useFocusEffect } from 'expo-router';
 
 import { Screen, Card, Button } from '@/components/ui';
@@ -227,8 +228,10 @@ export default function SeriesManagementScreen() {
           </TouchableOpacity>
           <TouchableOpacity
             onPress={() => router.push({ pathname: '/edit-opportunity/[id]', params: { id: item.id } })}
+            hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+            accessibilityLabel="Edit this week"
           >
-            <Text style={[Typography.body, { color: Colors.primary, fontWeight: '600' }]}>Edit this week</Text>
+            <Pencil size={18} color={Colors.primary} strokeWidth={1.75} />
           </TouchableOpacity>
           {item.status === 'active' && (
             <TouchableOpacity onPress={() => handleCancelWeek(item)}>
@@ -249,18 +252,21 @@ export default function SeriesManagementScreen() {
         <Text style={{ color: Colors.primary, fontSize: 16 }}>← Back</Text>
       </TouchableOpacity>
 
-      <Text style={[Typography.screenTitle, { color: Colors.textPrimary, marginBottom: Spacing.xs }]}>
-        {series.title}
-      </Text>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: Spacing.md, marginBottom: Spacing.xs }}>
+        <Text style={[Typography.screenTitle, { color: Colors.textPrimary, flex: 1 }]}>
+          {series.title}
+        </Text>
+        <TouchableOpacity
+          onPress={() => router.push({ pathname: '/edit-series/[id]', params: { id: series.id } })}
+          hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+          accessibilityLabel="Edit every week of this series"
+        >
+          <Pencil size={20} color={Colors.primary} strokeWidth={1.75} />
+        </TouchableOpacity>
+      </View>
       <Text style={[Typography.meta, { color: Colors.textSecondary, marginBottom: Spacing.lg }]}>
         {recurrenceLabel}
       </Text>
-
-      <Button
-        label="Edit series template"
-        onPress={() => router.push({ pathname: '/edit-series/[id]', params: { id: series.id } })}
-        variant="ghost"
-      />
 
       {/* Upcoming occurrences: shown first so a past Friday never sits above
           what's coming next. */}

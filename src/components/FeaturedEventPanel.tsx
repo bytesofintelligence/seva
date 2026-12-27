@@ -2,7 +2,7 @@ import { View, Text, TouchableOpacity } from 'react-native';
 import { Pencil } from 'lucide-react-native';
 import Svg, { Circle, G } from 'react-native-svg';
 import { Button, Card, Tag } from '@/components/ui';
-import { Spacing, Colors, Typography, BorderRadius, Layout } from '@/constants/design-tokens';
+import { Spacing, Colors, Typography } from '@/constants/design-tokens';
 
 interface FeaturedEventPanelProps {
   eventName: string;
@@ -22,85 +22,48 @@ interface FeaturedEventPanelProps {
   onPressEdit?: () => void;
 }
 
-const CircularProgress = ({
-  current,
-  target,
-  isTargetReached,
-}: {
-  current: number;
-  target: number;
-  isTargetReached: boolean;
-}) => {
-  const size = 160;
-  const strokeWidth = 11;
+const RING_SIZE = 76;
+
+// Compact progress ring: volunteers so far against the target.
+const CircularProgress = ({ current, target }: { current: number; target: number }) => {
+  const size = RING_SIZE;
+  const strokeWidth = 7;
   const radius = (size - strokeWidth) / 2;
   const circumference = 2 * Math.PI * radius;
-  const progress = Math.min(current / target, 1);
+  const progress = target > 0 ? Math.min(current / target, 1) : 0;
   const strokeDashoffset = circumference * (1 - progress);
 
   return (
-    <View style={{ alignItems: 'center', justifyContent: 'center' }}>
-      <View style={{ position: 'relative', width: size, height: size }}>
-        <Svg width={size} height={size} viewBox={`0 0 ${size} ${size}`}>
-          {/* Track (unfilled) */}
+    <View style={{ width: size, height: size }}>
+      <Svg width={size} height={size} viewBox={`0 0 ${size} ${size}`}>
+        <Circle cx={size / 2} cy={size / 2} r={radius} stroke={Colors.ringTrack} strokeWidth={strokeWidth} fill="none" />
+        <G origin={`${size / 2},${size / 2}`} rotation={-90}>
           <Circle
             cx={size / 2}
             cy={size / 2}
             r={radius}
-            stroke={Colors.ringTrack}
+            stroke={Colors.primary}
             strokeWidth={strokeWidth}
             fill="none"
+            strokeDasharray={`${circumference}`}
+            strokeDashoffset={`${strokeDashoffset}`}
+            strokeLinecap="round"
           />
-
-          {/* Progress circle */}
-          <G origin={`${size / 2},${size / 2}`} rotation={-90}>
-            <Circle
-              cx={size / 2}
-              cy={size / 2}
-              r={radius}
-              stroke={Colors.primary}
-              strokeWidth={strokeWidth}
-              fill="none"
-              strokeDasharray={`${circumference}`}
-              strokeDashoffset={`${strokeDashoffset}`}
-              strokeLinecap="round"
-            />
-          </G>
-        </Svg>
-
-        {/* Center Content */}
-        <View
-          style={{
-            position: 'absolute',
-            top: 0,
-            left: 0,
-            width: size,
-            height: size,
-            alignItems: 'center',
-            justifyContent: 'center',
-            paddingHorizontal: Spacing.lg,
-          }}
-        >
-          {isTargetReached ? (
-            <>
-              <Text style={[Typography.ringNumber, { color: Colors.primary }]}>
-                {current}
-              </Text>
-              <Text style={[Typography.ringCaption, { color: Colors.primary }]}>
-                target reached · +{current - target}
-              </Text>
-            </>
-          ) : (
-            <>
-              <Text style={[Typography.ringNumber, { color: Colors.textPrimary }]}>
-                {current}
-              </Text>
-              <Text style={[Typography.ringCaption, { color: Colors.textSecondary }]}>
-                of {target} target
-              </Text>
-            </>
-          )}
-        </View>
+        </G>
+      </Svg>
+      <View
+        style={{
+          position: 'absolute',
+          top: 0,
+          left: 0,
+          width: size,
+          height: size,
+          alignItems: 'center',
+          justifyContent: 'center',
+        }}
+      >
+        <Text style={{ fontSize: 20, fontWeight: '600', color: Colors.textPrimary }}>{current}</Text>
+        <Text style={{ fontSize: 11, color: Colors.textSecondary }}>of {target}</Text>
       </View>
     </View>
   );
@@ -138,11 +101,12 @@ export function FeaturedEventPanel({
 }: FeaturedEventPanelProps) {
   const isTargetReached = currentVolunteers >= targetVolunteers;
   const moreNeeded = Math.max(0, targetVolunteers - currentVolunteers);
+  const meta = [time && `🕒 ${time}`, location && `📍 ${location}`].filter(Boolean).join('   ');
 
   return (
-    <Card padding="lg" style={{ marginBottom: Spacing.xl }}>
-      {/* Top row: Pinned tag + date */}
-      <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: Spacing.md }}>
+    <Card padding="md" style={{ marginBottom: Spacing.lg }}>
+      {/* Top row: Pinned tag + when + edit pencil */}
+      <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: Spacing.sm }}>
         <Tag label="📌 Pinned" color="coral" />
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: Spacing.md }}>
           <Text style={[Typography.meta, { color: Colors.textSecondary }]}>
@@ -160,133 +124,49 @@ export function FeaturedEventPanel({
         </View>
       </View>
 
-      {/* Event title */}
-      <Text style={[Typography.heroTitle, { color: Colors.textPrimary, marginBottom: Spacing.md }]}>
+      {/* Title + when/where */}
+      <Text style={[Typography.cardTitle, { color: Colors.textPrimary, marginBottom: Spacing.xs }]}>
         {eventName}
       </Text>
-
-      {/* Meta row: time + location */}
-      <View style={{ gap: Spacing.sm, marginBottom: Spacing.lg }}>
-        <Text style={[Typography.meta, { color: Colors.textSecondary }]}>
-          🕒 {time}
+      {!!meta && (
+        <Text style={[Typography.meta, { color: Colors.textSecondary, marginBottom: Spacing.md }]} numberOfLines={1}>
+          {meta}
         </Text>
-        <Text style={[Typography.meta, { color: Colors.textSecondary }]}>
-          📍 {location}
-        </Text>
-      </View>
+      )}
 
-      {/* Divider */}
-      <View
-        style={{
-          height: 1,
-          backgroundColor: Colors.border,
-          marginBottom: Spacing.lg,
-        }}
-      />
-
-      {/* Progress Ring - centered */}
-      <View
-        style={{
-          alignItems: 'center',
-          marginBottom: Spacing.xl,
-        }}
+      {/* Ring + numbers (tap to see who signed up) */}
+      <TouchableOpacity
+        onPress={onPressSignups}
+        disabled={!onPressSignups}
+        activeOpacity={0.7}
+        style={{ flexDirection: 'row', alignItems: 'center', gap: Spacing.lg }}
       >
-        <CircularProgress
-          current={currentVolunteers}
-          target={targetVolunteers}
-          isTargetReached={isTargetReached}
-        />
-      </View>
-
-      {/* Stat cells row: 3 equal cells with 8px gap */}
-      <View
-        style={{
-          flexDirection: 'row',
-          gap: Spacing.sm,
-          marginBottom: Spacing.lg,
-        }}
-      >
-        {/* Volunteers cell */}
-        <TouchableOpacity
-          onPress={onPressSignups}
-          disabled={!onPressSignups}
-          activeOpacity={0.7}
-          style={{
-            flex: 1,
-            backgroundColor: Colors.surfaceMuted,
-            borderRadius: BorderRadius.sm, // 10px
-            padding: 10,
-            alignItems: 'center',
-          }}
-        >
-          <Text style={[Typography.statNumber, { color: Colors.textPrimary, marginBottom: Spacing.xs }]}>
-            {currentVolunteers}
+        <CircularProgress current={currentVolunteers} target={targetVolunteers} />
+        <View style={{ flex: 1, gap: 2 }}>
+          <Text style={[Typography.body, { color: Colors.textPrimary, fontWeight: '600' }]}>
+            {currentVolunteers} {currentVolunteers === 1 ? 'volunteer' : 'volunteers'}
           </Text>
-          <Text style={[Typography.statLabel, { color: Colors.textSecondary }]}>
-            Volunteers{onPressSignups ? ' ›' : ''}
+          <Text style={[Typography.meta, { color: Colors.textSecondary }]}>
+            from {signupCount} {signupCount === 1 ? 'sign-up' : 'sign-ups'}
           </Text>
-        </TouchableOpacity>
-
-        {/* Sign-ups cell */}
-        <TouchableOpacity
-          onPress={onPressSignups}
-          disabled={!onPressSignups}
-          activeOpacity={0.7}
-          style={{
-            flex: 1,
-            backgroundColor: Colors.surfaceMuted,
-            borderRadius: BorderRadius.sm,
-            padding: 10,
-            alignItems: 'center',
-          }}
-        >
-          <Text style={[Typography.statNumber, { color: Colors.textPrimary, marginBottom: Spacing.xs }]}>
-            {signupCount}
-          </Text>
-          <Text style={[Typography.statLabel, { color: Colors.textSecondary }]}>
-            Sign-ups{onPressSignups ? ' ›' : ''}
-          </Text>
-        </TouchableOpacity>
-
-        {/* To Target cell */}
-        <View
-          style={{
-            flex: 1,
-            backgroundColor: Colors.surfaceMuted,
-            borderRadius: BorderRadius.sm,
-            padding: 10,
-            alignItems: 'center',
-          }}
-        >
-          <Text style={[Typography.statNumber, { color: Colors.primary, marginBottom: Spacing.xs }]}>
-            {moreNeeded}
-          </Text>
-          <Text style={[Typography.statLabel, { color: Colors.textSecondary }]}>
-            To target
+          <Text style={[Typography.meta, { color: Colors.primary, fontWeight: '500' }]}>
+            {isTargetReached
+              ? `Target reached${currentVolunteers > targetVolunteers ? ` · +${currentVolunteers - targetVolunteers}` : ''}`
+              : `${moreNeeded} more needed`}
           </Text>
         </View>
-      </View>
+      </TouchableOpacity>
 
-      {/* Muted caption line */}
-      <Text style={[Typography.meta, { color: Colors.textTertiary, textAlign: 'center' }]}>
-        Sign-ups stay open past {targetVolunteers} to cover no-shows
-      </Text>
-
-      {(onPressSignups || onPressView || onPressEdit) && (
-        <View style={{ flexDirection: 'row', gap: Spacing.sm, marginTop: Spacing.lg }}>
+      {(onPressSignups || onPressView) && (
+        <View style={{ flexDirection: 'row', gap: Spacing.sm, marginTop: Spacing.md }}>
           {onPressSignups && (
             <View style={{ flex: 1 }}>
-              <Button label="See sign-ups" onPress={onPressSignups} variant="primary" />
+              <Button label="Sign-ups" onPress={onPressSignups} variant="primary" size="sm" />
             </View>
           )}
           {onPressView && (
             <View style={{ flex: 1 }}>
-              <Button label="View" onPress={onPressView} variant="ghost" />
-            </View>
-          )}
-          {onPressEdit && (
-            <View style={{ flex: 1 }}>
-              <Button label="Edit" onPress={onPressEdit} variant="ghost" />
+              <Button label="View" onPress={onPressView} variant="ghost" size="sm" />
             </View>
           )}
         </View>

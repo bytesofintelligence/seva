@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { View, ActivityIndicator, ScrollView, TouchableOpacity } from 'react-native';
+import { Pencil } from 'lucide-react-native';
 import { useLocalSearchParams, useRouter, useFocusEffect } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -555,15 +556,22 @@ export default function OpportunityDetailScreen() {
           // Charity accounts never sign up as volunteers. The owner gets
           // shortcuts to manage the listing; other charities just read it.
           isOwner ? (
-            <View style={{ flexDirection: 'row', gap: Spacing.sm }}>
-              <View style={{ flex: 1 }}>
-                <Button
-                  label="✏️ Edit"
-                  onPress={() => router.push({ pathname: '/edit-opportunity/[id]', params: { id: opportunity!.id } })}
-                  variant="ghost"
-                  size="lg"
-                />
-              </View>
+            <View style={{ flexDirection: 'row', gap: Spacing.sm, alignItems: 'center' }}>
+              <TouchableOpacity
+                onPress={() => router.push({ pathname: '/edit-opportunity/[id]', params: { id: opportunity!.id } })}
+                accessibilityLabel="Edit this opportunity"
+                style={{
+                  width: 52,
+                  height: 52,
+                  borderRadius: 12,
+                  borderWidth: 1,
+                  borderColor: Colors.border,
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                }}
+              >
+                <Pencil size={20} color={Colors.primary} strokeWidth={1.75} />
+              </TouchableOpacity>
               <View style={{ flex: 1 }}>
                 <Button
                   label="Sign-ups"

@@ -631,6 +631,18 @@ function CharityDashboardScreen() {
                 </Text>
               </View>
 
+              {/* Edit */}
+              <TouchableOpacity
+                onPress={(e) => {
+                  e.stopPropagation();
+                  router.push({ pathname: '/edit-opportunity/[id]', params: { id: item.id } });
+                }}
+                hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+                accessibilityLabel="Edit this opportunity"
+              >
+                <Pencil size={18} color={Colors.primary} strokeWidth={1.75} />
+              </TouchableOpacity>
+
               {/* Three-dot action menu */}
               <TouchableOpacity
                 onPress={(e) => {
@@ -666,12 +678,6 @@ function CharityDashboardScreen() {
             <Button
               label="View"
               onPress={() => router.push(`/opportunity/${item.id}/applications`)}
-              variant="ghost"
-              size="sm"
-            />
-            <Button
-              label="Edit"
-              onPress={() => router.push({ pathname: '/edit-opportunity/[id]', params: { id: item.id } })}
               variant="ghost"
               size="sm"
             />
