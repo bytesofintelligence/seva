@@ -881,15 +881,6 @@ function CharityDashboardScreen() {
           </View>
         )}
 
-        {/* Volunteer directory */}
-        <View style={{ marginBottom: Spacing.lg }}>
-          <Button
-            label="View Volunteer Directory"
-            onPress={() => router.push('/volunteer-directory')}
-            variant="primary"
-          />
-        </View>
-
         {/* Recurring Series */}
         {series.length > 0 && (
           <View style={{ marginTop: Spacing.xl }}>
@@ -1024,6 +1015,15 @@ function CharityDashboardScreen() {
         ) : (
           renderEmptyState()
         )}
+
+        {/* Volunteer directory */}
+        <View style={{ marginTop: Spacing.lg }}>
+          <Button
+            label="View Volunteer Directory"
+            onPress={() => router.push('/volunteer-directory')}
+            variant="primary"
+          />
+        </View>
 
         {/* Quick stats: small, at the bottom */}
         <View style={{ flexDirection: 'row', gap: Spacing.sm, marginTop: Spacing.lg }}>
