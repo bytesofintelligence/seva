@@ -50,6 +50,14 @@ const formatTagLabel = (type: string | null): string => {
   return type.split('-').map(word => word.charAt(0).toUpperCase() + word.slice(1)).join('-');
 };
 
+// "Good morning, Maya 👋": time-of-day greeting using just the first name.
+function greeting(fullName: string | null | undefined): string {
+  const hour = new Date().getHours();
+  const timeOfDay = hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening';
+  const firstName = fullName?.trim().split(/\s+/)[0];
+  return firstName ? `${timeOfDay}, ${firstName} 👋` : `${timeOfDay} 👋`;
+}
+
 export default function HomeScreen() {
   const router = useRouter();
   const { session, profileRefreshToken } = useAuth();
@@ -670,8 +678,8 @@ export default function HomeScreen() {
             <Text style={{ fontSize: 28, fontWeight: '600', color: Colors.primary }}>
               SEVA
             </Text>
-            <Text style={{ fontSize: 14, fontWeight: '400', color: Colors.textSecondary }}>
-              Welcome, {userProfile?.full_name || 'there'}
+            <Text style={{ fontSize: 17, fontWeight: '500', color: Colors.textPrimary, marginTop: 2 }}>
+              {greeting(userProfile?.full_name)}
             </Text>
           </View>
           <TouchableOpacity onPress={() => router.push("/edit-profile-volunteer")}>
