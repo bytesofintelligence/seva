@@ -9,6 +9,7 @@ import { DateSelectionSheet } from "@/components/DateSelectionSheet";
 import { Colors, Spacing, Typography, BorderRadius, Layout } from "@/constants/design-tokens";
 import { useAuth } from "@/context/auth-context";
 import { supabase } from "@/lib/supabase";
+import { greeting } from "@/lib/greeting";
 import { withRoleGuard } from "@/components/auth/RoleGate";
 
 interface Opportunity {
@@ -51,14 +52,6 @@ const formatTagLabel = (type: string | null): string => {
   if (!type) return '';
   return type.split('-').map(word => word.charAt(0).toUpperCase() + word.slice(1)).join('-');
 };
-
-// "Good morning, Maya": time-of-day greeting using just the first name.
-function greeting(fullName: string | null | undefined): string {
-  const hour = new Date().getHours();
-  const timeOfDay = hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening';
-  const firstName = fullName?.trim().split(/\s+/)[0];
-  return firstName ? `${timeOfDay}, ${firstName}` : timeOfDay;
-}
 
 // The charity's logo (its profile picture), or its initials if it has none,
 // so volunteers can tell at a glance who is running each opportunity.

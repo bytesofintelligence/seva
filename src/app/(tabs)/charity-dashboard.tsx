@@ -8,6 +8,7 @@ import { AvatarDisplay } from '@/components/AvatarDisplay';
 import { Spacing, Colors, BorderRadius, Typography, Layout } from '@/constants/design-tokens';
 import { useAuth } from '@/context/auth-context';
 import { supabase } from '@/lib/supabase';
+import { greeting } from '@/lib/greeting';
 import { startOfTodayIso } from '@/lib/dates';
 import { PostOpportunityModal } from '@/components/PostOpportunityModal';
 import { FeaturedEventPanel } from '@/components/FeaturedEventPanel';
@@ -143,6 +144,7 @@ function CharityDashboardScreen() {
   const router = useRouter();
   const { session, signOut } = useAuth();
   const [charity, setCharity] = useState<Charity | null>(null);
+  const [coordinatorName, setCoordinatorName] = useState<string | null>(null);
   const [featuredEvent, setFeaturedEvent] = useState<FeaturedEventData | null>(null);
   const [opportunities, setOpportunities] = useState<OpportunityWithCount[]>([]);
   const [series, setSeries] = useState<SeriesSummary[]>([]);
@@ -179,6 +181,14 @@ function CharityDashboardScreen() {
       }
 
       setCharity(charityData);
+
+      // Coordinator's own name, for the greeting.
+      const { data: profileData } = await supabase
+        .from('profiles')
+        .select('full_name')
+        .eq('id', session.user.id)
+        .single();
+      setCoordinatorName(profileData?.full_name ?? null);
 
       // Fetch featured opportunities for this charity.
       // "Current" occurrence = smallest starts_at at or after midnight of
@@ -773,6 +783,16 @@ function CharityDashboardScreen() {
               size="sm"
             />
           </TouchableOpacity>
+        </View>
+
+        {/* Friendly welcome */}
+        <View style={{ marginBottom: Spacing.lg }}>
+          <Text style={{ fontSize: 17, fontWeight: '500', color: Colors.textPrimary }}>
+            {greeting(coordinatorName)}
+          </Text>
+          <Text style={[Typography.body, { color: Colors.textSecondary, marginTop: 2 }]}>
+            {`Thanks for everything you do at ${charity.name}. Here's what's coming up.`}
+          </Text>
         </View>
 
         {/* Featured Event Panel: heading always includes the specific date */}
