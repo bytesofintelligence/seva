@@ -64,6 +64,12 @@
         "projectId": "2892f3f3-a40b-4dcc-8291-c56407275ca4"
       }
     },
-    "owner": "seva108"
+    "owner": "seva108",
+    "runtimeVersion": {
+      "policy": "fingerprint"
+    },
+    "updates": {
+      "url": "https://u.expo.dev/2892f3f3-a40b-4dcc-8291-c56407275ca4"
+    }
   }
 }
