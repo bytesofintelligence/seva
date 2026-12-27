@@ -139,10 +139,10 @@ export function FeaturedEventPanel({
         onPress={onPressSignups}
         disabled={!onPressSignups}
         activeOpacity={0.7}
-        style={{ flexDirection: 'row', alignItems: 'center', gap: Spacing.lg }}
+        style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: Spacing.lg }}
       >
         <CircularProgress current={currentVolunteers} target={targetVolunteers} />
-        <View style={{ flex: 1, gap: 2 }}>
+        <View style={{ gap: 2, flexShrink: 1 }}>
           <Text style={[Typography.body, { color: Colors.textPrimary, fontWeight: '600' }]}>
             {currentVolunteers} {currentVolunteers === 1 ? 'volunteer' : 'volunteers'}
           </Text>
