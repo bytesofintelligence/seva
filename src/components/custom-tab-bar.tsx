@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { View, TouchableOpacity, StyleSheet, useColorScheme, Text } from 'react-native';
+import { View, TouchableOpacity, StyleSheet, useColorScheme, Text, Keyboard, Platform } from 'react-native';
 import { usePathname, useRouter } from 'expo-router';
 import { Colors } from '@/constants/theme';
 import { BorderRadius, Colors as Brand, Spacing } from '@/constants/design-tokens';
@@ -22,6 +22,21 @@ export default function CustomTabBar({ tabs, bottomInset = 0 }: CustomTabBarProp
   const router = useRouter();
   const pathname = usePathname();
   const [activeTab, setActiveTab] = useState<string>('');
+  const [keyboardVisible, setKeyboardVisible] = useState(false);
+
+  // Hide the tab bar while the keyboard is open. On Android the window resizes
+  // for the keyboard, which otherwise pushes this bar up on top of it and
+  // squeezes the screen above (the Browse search bar got cut off).
+  useEffect(() => {
+    const showEvent = Platform.OS === 'ios' ? 'keyboardWillShow' : 'keyboardDidShow';
+    const hideEvent = Platform.OS === 'ios' ? 'keyboardWillHide' : 'keyboardDidHide';
+    const showSub = Keyboard.addListener(showEvent, () => setKeyboardVisible(true));
+    const hideSub = Keyboard.addListener(hideEvent, () => setKeyboardVisible(false));
+    return () => {
+      showSub.remove();
+      hideSub.remove();
+    };
+  }, []);
 
   useEffect(() => {
     // Determine active tab based on current pathname
@@ -41,6 +56,8 @@ export default function CustomTabBar({ tabs, bottomInset = 0 }: CustomTabBarProp
 
     setActiveTab(activeTabName);
   }, [pathname, tabs]);
+
+  if (keyboardVisible) return null;
 
   return (
     <View

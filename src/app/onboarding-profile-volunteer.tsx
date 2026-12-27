@@ -10,10 +10,12 @@ import { Spacing, Colors, BorderRadius } from '@/constants/design-tokens';
 import { useAuth } from '@/context/auth-context';
 import { haptics } from '@/lib/haptics';
 import { supabase } from '@/lib/supabase';
+import { isValidPhone } from '@/lib/phone';
 
 interface VolunteerProfile {
   id: string;
   full_name: string | null;
+  phone: string | null;
   avatar_url: string | null;
   bio: string | null;
   location: string | null;
@@ -31,6 +33,7 @@ export default function OnboardingProfileVolunteerScreen() {
 
   // Form fields
   const [fullName, setFullName] = useState('');
+  const [phone, setPhone] = useState('');
   const [bio, setBio] = useState('');
   const [location, setLocation] = useState('');
   const [canDrive, setCanDrive] = useState(false);
@@ -55,6 +58,7 @@ export default function OnboardingProfileVolunteerScreen() {
       if (data) {
         setProfile(data);
         setFullName(data.full_name || '');
+        setPhone(data.phone || '');
         setBio(data.bio || '');
         setLocation(data.location || '');
         setCanDrive(data.can_drive || false);
@@ -87,6 +91,11 @@ export default function OnboardingProfileVolunteerScreen() {
       return;
     }
 
+    if (!isValidPhone(phone)) {
+      Alert.alert('Required', 'Please enter a valid phone number so charities can reach you');
+      return;
+    }
+
     try {
       setSaving(true);
       await haptics.medium();
@@ -95,6 +104,7 @@ export default function OnboardingProfileVolunteerScreen() {
         .from('profiles')
         .update({
           full_name: fullName.trim(),
+          phone: phone.trim(),
           bio: bio.trim() || null,
           location: location.trim() || null,
           can_drive: canDrive,
@@ -159,7 +169,7 @@ export default function OnboardingProfileVolunteerScreen() {
               lineHeight: 20,
             }}
           >
-            Let's set up your volunteer profile. You can skip any step and fill it in later.
+            Let's set up your volunteer profile. Your name and phone number are needed before you sign up for anything; the rest is optional.
           </ThemedText>
         </View>
 
@@ -217,6 +227,17 @@ export default function OnboardingProfileVolunteerScreen() {
             placeholder="Your name"
             value={fullName}
             onChangeText={setFullName}
+          />
+
+          {/* Phone */}
+          <Input
+            label="Phone number"
+            placeholder="e.g. 07700 900123"
+            value={phone}
+            onChangeText={setPhone}
+            keyboardType="phone-pad"
+            autoComplete="tel"
+            textContentType="telephoneNumber"
           />
 
           {/* Bio */}

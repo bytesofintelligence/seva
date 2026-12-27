@@ -11,6 +11,7 @@ import { BorderRadius, Colors, Spacing } from "@/constants/design-tokens";
 import { useAuth } from "@/context/auth-context";
 import { haptics } from "@/lib/haptics";
 import { supabase } from "@/lib/supabase";
+import { isValidPhone } from "@/lib/phone";
 
 interface VolunteerProfile {
   id: string;
@@ -88,6 +89,11 @@ export default function EditProfileVolunteerScreen() {
       return;
     }
 
+    if (!isValidPhone(phone)) {
+      Alert.alert("Required", "Please enter a valid phone number so charities can reach you");
+      return;
+    }
+
     try {
       setSaving(true);
       setError(null);
@@ -97,7 +103,7 @@ export default function EditProfileVolunteerScreen() {
         .from("profiles")
         .update({
           full_name: fullName.trim(),
-          phone: phone.trim() || null,
+          phone: phone.trim(),
           bio: bio.trim() || null,
           location: location.trim() || null,
           can_drive: canDrive,
@@ -276,8 +282,8 @@ export default function EditProfileVolunteerScreen() {
 
           {/* Phone */}
           <Input
-            label="Phone (optional)"
-            placeholder="Your phone number"
+            label="Phone number"
+            placeholder="e.g. 07700 900123"
             value={phone}
             onChangeText={setPhone}
             keyboardType="phone-pad"

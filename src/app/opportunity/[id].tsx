@@ -10,6 +10,7 @@ import { ApplicationModal } from '@/components/ApplicationModal';
 import { LocationCard } from '@/components/LocationCard';
 import { InstagramFeed } from '@/components/InstagramFeed';
 import { ReportLink } from '@/components/ReportLink';
+import { VerifiedBadge } from '@/components/VerifiedBadge';
 import { useAuth } from '@/context/auth-context';
 import { supabase } from '@/lib/supabase';
 import { ACTIVE_STATUSES } from '@/types/status';
@@ -31,6 +32,7 @@ interface Opportunity {
     name: string;
     description: string | null;
     instagram_handle?: string | null;
+    verified?: boolean | null;
   } | null;
 }
 
@@ -128,7 +130,8 @@ export default function OpportunityDetailScreen() {
             id,
             name,
             description,
-            instagram_handle
+            instagram_handle,
+            verified
           )
         `
         )
@@ -381,6 +384,11 @@ export default function OpportunityDetailScreen() {
               >
                 {opportunity.charities?.name || 'Unknown Charity'} →
               </ThemedText>
+              {opportunity.charities?.verified && (
+                <View style={{ marginBottom: Spacing.sm }}>
+                  <VerifiedBadge />
+                </View>
+              )}
               {opportunity.charities?.description && (
                 <ThemedText
                   style={{

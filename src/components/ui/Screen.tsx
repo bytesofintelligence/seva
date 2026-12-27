@@ -44,6 +44,10 @@ export function Screen({
           style={{ flex: 1 }}
           contentContainerStyle={innerStyle}
           showsVerticalScrollIndicator={false}
+          // Tapping a card while the keyboard is up should open it, not just
+          // close the keyboard; dragging the list closes the keyboard.
+          keyboardShouldPersistTaps="handled"
+          keyboardDismissMode="on-drag"
         >
           {children}
         </ScrollView>

@@ -23,6 +23,7 @@ interface Opportunity {
   series_id: string | null;
   charities: {
     name: string;
+    avatar_url: string | null;
   } | null;
   opportunity_volunteer_counts?: {
     volunteers_count: number;
@@ -56,6 +57,12 @@ function greeting(fullName: string | null | undefined): string {
   const timeOfDay = hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening';
   const firstName = fullName?.trim().split(/\s+/)[0];
   return firstName ? `${timeOfDay}, ${firstName}` : timeOfDay;
+}
+
+// The charity's logo (its profile picture), or its initials if it has none,
+// so volunteers can tell at a glance who is running each opportunity.
+function CharityLogo({ charity }: { charity: Opportunity["charities"] }) {
+  return <AvatarDisplay avatarUrl={charity?.avatar_url} fullName={charity?.name} size="sm" />;
 }
 
 export default function HomeScreen() {
@@ -133,7 +140,7 @@ export default function HomeScreen() {
           max_volunteers,
           starts_at,
           series_id,
-          charities(name)
+          charities(name, avatar_url)
         `,
         )
         .eq("status", "active")
@@ -371,11 +378,14 @@ export default function HomeScreen() {
           {/* Top row: Flagship tag + Full indicator */}
           <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: Spacing.md }}>
             <Tag label="Flagship event" color="coral" />
-            {isFull && (
-              <Text style={{ ...Typography.badge, color: Colors.category.amber.text }}>
-                FULL & OVERBOOKED
-              </Text>
-            )}
+            <View style={{ flexDirection: "row", alignItems: "center", gap: Spacing.sm }}>
+              {isFull && (
+                <Text style={{ ...Typography.badge, color: Colors.category.amber.text }}>
+                  FULL & OVERBOOKED
+                </Text>
+              )}
+              <CharityLogo charity={item.charities} />
+            </View>
           </View>
 
           {/* Title: 18px / 500 */}
@@ -503,45 +513,50 @@ export default function HomeScreen() {
     return (
       <TouchableOpacity onPress={() => handleCardPress(item)}>
         <Card padding="md">
-          {/* Category tag + repeating badge */}
-          {(item.type || recurrenceType) && (
-            <View style={{ flexDirection: "row", alignItems: "center", gap: Spacing.sm, marginBottom: Spacing.md }}>
-              {item.type && (
-                <Tag
-                  label={formatTagLabel(item.type)}
-                  color={categoryColor}
-                />
-              )}
-              {recurrenceType && (
-                <View
-                  style={{
-                    flexDirection: "row",
-                    alignItems: "center",
-                    gap: Spacing.xs,
-                    backgroundColor: Colors.category.teal.bg,
-                    paddingHorizontal: Spacing.sm,
-                    paddingVertical: 4,
-                    borderRadius: BorderRadius.pill,
-                  }}
-                >
-                  <Repeat2 size={12} color={Colors.category.teal.text} strokeWidth={2} />
-                  <Text style={[Typography.badge, { color: Colors.category.teal.text }]}>
-                    {recurrenceType === "weekly" ? "Weekly" : "Daily"}
-                  </Text>
+          <View style={{ flexDirection: "row", alignItems: "flex-start", gap: Spacing.md }}>
+            <View style={{ flex: 1 }}>
+              {/* Category tag + repeating badge */}
+              {(item.type || recurrenceType) && (
+                <View style={{ flexDirection: "row", alignItems: "center", gap: Spacing.sm, marginBottom: Spacing.md }}>
+                  {item.type && (
+                    <Tag
+                      label={formatTagLabel(item.type)}
+                      color={categoryColor}
+                    />
+                  )}
+                  {recurrenceType && (
+                    <View
+                      style={{
+                        flexDirection: "row",
+                        alignItems: "center",
+                        gap: Spacing.xs,
+                        backgroundColor: Colors.category.teal.bg,
+                        paddingHorizontal: Spacing.sm,
+                        paddingVertical: 4,
+                        borderRadius: BorderRadius.pill,
+                      }}
+                    >
+                      <Repeat2 size={12} color={Colors.category.teal.text} strokeWidth={2} />
+                      <Text style={[Typography.badge, { color: Colors.category.teal.text }]}>
+                        {recurrenceType === "weekly" ? "Weekly" : "Daily"}
+                      </Text>
+                    </View>
+                  )}
                 </View>
               )}
+
+              {/* Title: 16px / 500 */}
+              <Text style={[Typography.cardTitle, { color: Colors.textPrimary, marginBottom: Spacing.sm }]}>
+                {item.title}
+              </Text>
+
+              {/* Org name: 13px / 400 */}
+              <Text style={[Typography.body, { color: Colors.textSecondary, marginBottom: Spacing.md }]}>
+                {item.charities?.name || "Unknown Charity"}
+              </Text>
             </View>
-          )}
-
-          {/* Title: 16px / 500 */}
-          <Text style={[Typography.cardTitle, { color: Colors.textPrimary, marginBottom: Spacing.sm }]}>
-            {item.title}
-          </Text>
-
-          {/* Org name: 13px / 400 */}
-          <Text style={[Typography.body, { color: Colors.textSecondary, marginBottom: Spacing.md }]}>
-            {item.charities?.name || "Unknown Charity"}
-          </Text>
+            <CharityLogo charity={item.charities} />
+          </View>
 
           {/* Date and Time (series cards show "Next: <date>" since this
               row represents the next upcoming occurrence, not a one-off) */}
@@ -716,6 +731,8 @@ export default function HomeScreen() {
               onChangeText={setSearchQuery}
               isSearchBar={true}
               icon={true}
+              returnKeyType="search"
+              autoCorrect={false}
             />
           </View>
 

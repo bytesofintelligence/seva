@@ -414,7 +414,10 @@ export default function ScheduleScreen() {
                   fontSize: 12,
                 }}
               >
-                👥 {item.party_size} {item.party_size === 1 ? 'person' : 'people'}
+                👥 Your group:{' '}
+                {item.party_size === 1
+                  ? 'just you'
+                  : `${item.party_size} people (you + ${item.party_size - 1})`}
               </ThemedText>
             </View>
 
@@ -505,7 +508,7 @@ export default function ScheduleScreen() {
                 marginBottom: Spacing.md,
               }}
             >
-              How many people are attending?
+              How many people are coming, including you?
             </ThemedText>
 
             {/* Party Size Controls */}

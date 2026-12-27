@@ -8,12 +8,14 @@ import { AvatarDisplay } from '@/components/AvatarDisplay';
 import { ThemedText } from '@/components/themed-text';
 import { InstagramFeedWidget } from '@/components/InstagramFeedWidget';
 import { ReportLink } from '@/components/ReportLink';
+import { VerifiedBadge } from '@/components/VerifiedBadge';
 import { Spacing, Colors, BorderRadius, Typography } from '@/constants/design-tokens';
 import { supabase } from '@/lib/supabase';
 
 interface CharityProfile {
   id: string;
   name: string;
+  verified?: boolean | null;
   avatar_url: string | null;
   description: string | null;
   mission: string | null;
@@ -144,6 +146,11 @@ export default function CharityProfileScreen() {
         >
           {charity.name}
         </ThemedText>
+        {charity.verified && (
+          <View style={{ alignItems: 'center', marginBottom: Spacing.lg }}>
+            <VerifiedBadge />
+          </View>
+        )}
 
         {/* Description */}
         {charity.description && (

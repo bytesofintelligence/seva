@@ -16,6 +16,7 @@ import { supabase } from '@/lib/supabase';
 import { haptics } from '@/lib/haptics';
 import { useAuth } from '@/context/auth-context';
 import { ApplicationStatus } from '@/types/status';
+import { isValidPhone } from '@/lib/phone';
 
 interface ApplicationModalProps {
   visible: boolean;
@@ -46,6 +47,10 @@ export function ApplicationModal({
   const [applicationStatus, setApplicationStatus] = useState<ApplicationStatus | null>(null);
   const [targetVolunteers, setTargetVolunteers] = useState<number | null>(null);
   const [editingPartySize, setEditingPartySize] = useState(false);
+  // Charities need a way to reach volunteers on the day. Older accounts (and
+  // anyone who skipped onboarding) may have no phone yet, so ask for it here.
+  const [needsPhone, setNeedsPhone] = useState(false);
+  const [phone, setPhone] = useState('');
 
   // Fetch opportunity details when modal opens
   useEffect(() => {
@@ -67,6 +72,15 @@ export function ApplicationModal({
       setRequiresAdditionalInfo(data?.requires_additional_info || false);
       setAdditionalInfoPrompt(data?.additional_info_prompt || '');
       setTargetVolunteers(data?.target_volunteers || null);
+
+      if (session?.user.id) {
+        const { data: profileData } = await supabase
+          .from('profiles')
+          .select('phone')
+          .eq('id', session.user.id)
+          .single();
+        setNeedsPhone(!profileData?.phone?.trim());
+      }
     } catch (err) {
       console.error('Error fetching opportunity details:', err);
     } finally {
@@ -85,6 +99,8 @@ export function ApplicationModal({
       setLoadingOpportunity(true);
       setApplicationStatus(null);
       setEditingPartySize(false);
+      setNeedsPhone(false);
+      setPhone('');
     }
   }, [visible]);
 
@@ -129,10 +145,25 @@ export function ApplicationModal({
       return;
     }
 
+    if (needsPhone && !isValidPhone(phone)) {
+      setError('Please enter a valid phone number so the charity can reach you');
+      setState('error');
+      return;
+    }
+
     setState('loading');
     setError(null);
 
     try {
+      if (needsPhone) {
+        const { error: phoneError } = await supabase
+          .from('profiles')
+          .update({ phone: phone.trim() })
+          .eq('id', session.user.id);
+        if (phoneError) throw phoneError;
+        setNeedsPhone(false);
+      }
+
       // Check if user has already applied to this opportunity
       const { data: existingApp, error: checkError } = await supabase
         .from('applications')
@@ -466,6 +497,47 @@ export function ApplicationModal({
                     : 'Enter any number of people'}
                 </ThemedText>
               </View>
+
+              {needsPhone && (
+                <View>
+                  <ThemedText
+                    style={{
+                      color: Colors.textPrimary,
+                      fontSize: 14,
+                      fontWeight: '600',
+                      marginBottom: Spacing.xs,
+                    }}
+                  >
+                    Your phone number *
+                  </ThemedText>
+                  <ThemedText
+                    style={{
+                      color: Colors.textSecondary,
+                      fontSize: 13,
+                      marginBottom: Spacing.md,
+                    }}
+                  >
+                    So the charity can reach you on the day. It will also be saved to your profile.
+                  </ThemedText>
+                  <TextInput
+                    style={{
+                      borderWidth: 1,
+                      borderColor: Colors.border,
+                      borderRadius: BorderRadius.md,
+                      padding: Spacing.md,
+                      color: Colors.textPrimary,
+                      fontSize: 16,
+                    }}
+                    placeholder="e.g. 07700 900123"
+                    placeholderTextColor={Colors.textSecondary}
+                    value={phone}
+                    onChangeText={setPhone}
+                    keyboardType="phone-pad"
+                    autoComplete="tel"
+                    textContentType="telephoneNumber"
+                  />
+                </View>
+              )}
 
               {requiresAdditionalInfo && (
                 <View>
