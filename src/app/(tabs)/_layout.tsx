@@ -10,7 +10,7 @@ import { CHARITY_TABS } from '@/components/charity-tabs';
 export default function TabsLayout() {
   const { role, roleLoading } = useAuth();
   const scheme = useColorScheme();
-  const colors = Colors[scheme === 'unspecified' ? 'light' : scheme];
+  const colors = Colors[scheme === 'dark' ? 'dark' : 'light'];
   const insets = useSafeAreaInsets();
 
   // Show loading while fetching role

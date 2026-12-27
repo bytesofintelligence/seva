@@ -18,7 +18,7 @@ interface CustomTabBarProps {
 
 export default function CustomTabBar({ tabs, bottomInset = 0 }: CustomTabBarProps) {
   const scheme = useColorScheme();
-  const colors = Colors[scheme === 'unspecified' ? 'light' : scheme];
+  const colors = Colors[scheme === 'dark' ? 'dark' : 'light'];
   const router = useRouter();
   const pathname = usePathname();
   const [activeTab, setActiveTab] = useState<string>('');
