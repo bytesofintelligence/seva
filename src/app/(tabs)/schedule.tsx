@@ -13,6 +13,7 @@ import {
   ACTIVE_STATUSES,
   PAST_STATUSES,
 } from '@/types/status';
+import { withRoleGuard } from '@/components/auth/RoleGate';
 
 interface Application {
   id: string;
@@ -52,7 +53,7 @@ const STATUS_COLORS: Record<ApplicationStatus, { bg: string; text: string }> = {
   cancelled: { bg: Colors.surfaceMuted, text: Colors.textSecondary },
 };
 
-export default function ScheduleScreen() {
+function ScheduleScreen() {
   const router = useRouter();
   const { session } = useAuth();
   const [allApplications, setAllApplications] = useState<Application[]>([]);
@@ -792,3 +793,6 @@ export default function ScheduleScreen() {
     </Screen>
   );
 }
+
+// Volunteer-only route: a coordinator is sent to their dashboard instead.
+export default withRoleGuard(ScheduleScreen, 'volunteer');

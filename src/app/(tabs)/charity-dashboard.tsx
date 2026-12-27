@@ -1,7 +1,7 @@
 import { useEffect, useState, useCallback } from 'react';
 import { View, TouchableOpacity, FlatList, ActivityIndicator, Text, Alert } from 'react-native';
 import { useRouter, useFocusEffect } from 'expo-router';
-import { MoreHorizontal, Pencil } from 'lucide-react-native';
+import { MoreHorizontal, Pencil, Plus } from 'lucide-react-native';
 
 import { Screen, Card, Button, Tag } from '@/components/ui';
 import { AvatarDisplay } from '@/components/AvatarDisplay';
@@ -752,418 +752,384 @@ function CharityDashboardScreen() {
   }
 
   return (
-    <Screen scrollable>
-      {/* Header */}
-      <View
-        style={{
-          flexDirection: 'row',
-          justifyContent: 'space-between',
-          alignItems: 'center',
-          marginBottom: Spacing.lg,
-        }}
-      >
-        <Text style={[Typography.screenTitle, { color: Colors.textPrimary }]}>
-          Dashboard
-        </Text>
-        <TouchableOpacity onPress={() => router.push('/edit-profile-charity')}>
-          <AvatarDisplay
-            avatarUrl={charity?.avatar_url}
-            fullName={charity?.name}
-            size="sm"
-          />
-        </TouchableOpacity>
-      </View>
-
-      {/* Featured Event Panel: heading always includes the specific date */}
-      {featuredEvent && (
-        <FeaturedEventPanel
-          eventName={
-            featuredEvent.starts_at
-              ? `${featuredEvent.title} · ${formatOccurrenceDateHeading(featuredEvent.starts_at)}`
-              : featuredEvent.title
-          }
-          date={featuredEvent.starts_at ? new Date(featuredEvent.starts_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : 'TBA'}
-          startsAt={featuredEvent.starts_at}
-          time={featuredEvent.starts_at ? new Date(featuredEvent.starts_at).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: true }) : ''}
-          location={featuredEvent.location}
-          currentVolunteers={featuredEvent.volunteers_count}
-          targetVolunteers={featuredEvent.target_volunteers || 0}
-          signupCount={featuredEvent.signups_count}
-          onPressSignups={() =>
-            router.push({ pathname: '/opportunity/[id]/applications', params: { id: featuredEvent.id } })
-          }
-          onPressView={() => router.push({ pathname: '/opportunity/[id]', params: { id: featuredEvent.id } })}
-          onPressEdit={() =>
-            // A pinned weekly event is edited as a series (pinning lives on the
-            // series); a one-off is edited directly.
-            featuredEvent.series_id
-              ? router.push({ pathname: '/edit-series/[id]', params: { id: featuredEvent.series_id } })
-              : router.push({ pathname: '/edit-opportunity/[id]', params: { id: featuredEvent.id } })
-          }
-        />
-      )}
-
-      {/* Low-occurrences warning */}
-      {featuredEvent?.series_id && futureActiveCount < 3 && (
-        <TouchableOpacity onPress={handleGenerateMoreOccurrences} disabled={generatingMore}>
-          <View
-            style={{
-              backgroundColor: Colors.category.amber.bg,
-              borderRadius: BorderRadius.md,
-              padding: Spacing.md,
-              marginBottom: Spacing.lg,
-            }}
-          >
-            <Text style={[Typography.body, { color: Colors.category.amber.text }]}>
-              {generatingMore
-                ? 'Generating more dates…'
-                : `Only ${futureActiveCount} upcoming date${futureActiveCount === 1 ? '' : 's'} generated. Tap to generate more.`}
-            </Text>
-          </View>
-        </TouchableOpacity>
-      )}
-
-      {/* Upcoming weeks in this series: horizontal scroll, implemented with
-          a horizontal FlatList so only the cards near the viewport are ever
-          mounted/measured — the list stays cheap to render even as more
-          weeks get generated, unlike a ScrollView which renders every child
-          up front. */}
-      {featuredEvent?.series_id && upcomingOccurrences.length > 0 && (
-        <View style={{ marginBottom: Spacing.xl }}>
-          <Text style={[Typography.meta, { color: Colors.textSecondary, marginBottom: Spacing.md }]}>
-            UPCOMING WEEKS
+    <View style={{ flex: 1 }}>
+      <Screen scrollable>
+        {/* Header */}
+        <View
+          style={{
+            flexDirection: 'row',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+            marginBottom: Spacing.lg,
+          }}
+        >
+          <Text style={[Typography.screenTitle, { color: Colors.textPrimary }]}>
+            Dashboard
           </Text>
-          <FlatList
-            data={upcomingOccurrences}
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            keyExtractor={(item) => item.id}
-            contentContainerStyle={{ gap: Spacing.md }}
-            renderItem={({ item }) => {
-              const isActive = item.status === 'active';
-              const target = item.target_volunteers || 0;
+          <TouchableOpacity onPress={() => router.push('/edit-profile-charity')}>
+            <AvatarDisplay
+              avatarUrl={charity?.avatar_url}
+              fullName={charity?.name}
+              size="sm"
+            />
+          </TouchableOpacity>
+        </View>
+
+        {/* Featured Event Panel: heading always includes the specific date */}
+        {featuredEvent && (
+          <FeaturedEventPanel
+            eventName={
+              featuredEvent.starts_at
+                ? `${featuredEvent.title} · ${formatOccurrenceDateHeading(featuredEvent.starts_at)}`
+                : featuredEvent.title
+            }
+            date={featuredEvent.starts_at ? new Date(featuredEvent.starts_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : 'TBA'}
+            startsAt={featuredEvent.starts_at}
+            time={featuredEvent.starts_at ? new Date(featuredEvent.starts_at).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: true }) : ''}
+            location={featuredEvent.location}
+            currentVolunteers={featuredEvent.volunteers_count}
+            targetVolunteers={featuredEvent.target_volunteers || 0}
+            signupCount={featuredEvent.signups_count}
+            onPressSignups={() =>
+              router.push({ pathname: '/opportunity/[id]/applications', params: { id: featuredEvent.id } })
+            }
+            onPressView={() => router.push({ pathname: '/opportunity/[id]', params: { id: featuredEvent.id } })}
+            onPressEdit={() =>
+              // A pinned weekly event is edited as a series (pinning lives on the
+              // series); a one-off is edited directly.
+              featuredEvent.series_id
+                ? router.push({ pathname: '/edit-series/[id]', params: { id: featuredEvent.series_id } })
+                : router.push({ pathname: '/edit-opportunity/[id]', params: { id: featuredEvent.id } })
+            }
+          />
+        )}
+
+        {/* Low-occurrences warning */}
+        {featuredEvent?.series_id && futureActiveCount < 3 && (
+          <TouchableOpacity onPress={handleGenerateMoreOccurrences} disabled={generatingMore}>
+            <View
+              style={{
+                backgroundColor: Colors.category.amber.bg,
+                borderRadius: BorderRadius.md,
+                padding: Spacing.md,
+                marginBottom: Spacing.lg,
+              }}
+            >
+              <Text style={[Typography.body, { color: Colors.category.amber.text }]}>
+                {generatingMore
+                  ? 'Generating more dates…'
+                  : `Only ${futureActiveCount} upcoming date${futureActiveCount === 1 ? '' : 's'} generated. Tap to generate more.`}
+              </Text>
+            </View>
+          </TouchableOpacity>
+        )}
+
+        {/* Upcoming weeks in this series: horizontal scroll, implemented with
+            a horizontal FlatList so only the cards near the viewport are ever
+            mounted/measured — the list stays cheap to render even as more
+            weeks get generated, unlike a ScrollView which renders every child
+            up front. */}
+        {featuredEvent?.series_id && upcomingOccurrences.length > 0 && (
+          <View style={{ marginBottom: Spacing.xl }}>
+            <Text style={[Typography.meta, { color: Colors.textSecondary, marginBottom: Spacing.md }]}>
+              UPCOMING WEEKS
+            </Text>
+            <FlatList
+              data={upcomingOccurrences}
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              keyExtractor={(item) => item.id}
+              contentContainerStyle={{ gap: Spacing.md }}
+              renderItem={({ item }) => {
+                const isActive = item.status === 'active';
+                const target = item.target_volunteers || 0;
+                return (
+                  <TouchableOpacity
+                    onPress={() => router.push({ pathname: '/occurrence/[id]', params: { id: item.id } })}
+                    style={{ opacity: isActive ? 1 : 0.5 }}
+                  >
+                    <Card padding="md" style={{ width: 130 }}>
+                      <Text style={[Typography.cardTitle, { color: Colors.textPrimary, marginBottom: Spacing.sm }]}>
+                        {item.starts_at ? formatShortDate(item.starts_at) : '—'}
+                      </Text>
+                      <Text style={[Typography.meta, { color: Colors.textSecondary, marginBottom: Spacing.sm }]}>
+                        {item.volunteers_count} / {target}
+                      </Text>
+                      <View
+                        style={{
+                          alignSelf: 'flex-start',
+                          backgroundColor: isActive ? Colors.category.teal.bg : Colors.category.coral.bg,
+                          paddingHorizontal: Spacing.sm,
+                          paddingVertical: 2,
+                          borderRadius: BorderRadius.pill,
+                        }}
+                      >
+                        <Text
+                          style={[
+                            Typography.badge,
+                            { color: isActive ? Colors.category.teal.text : Colors.category.coral.text },
+                          ]}
+                        >
+                          {isActive ? 'Active' : 'Cancelled'}
+                        </Text>
+                      </View>
+                    </Card>
+                  </TouchableOpacity>
+                );
+              }}
+            />
+          </View>
+        )}
+
+        {/* Volunteer directory */}
+        <View style={{ marginBottom: Spacing.lg }}>
+          <Button
+            label="View Volunteer Directory"
+            onPress={() => router.push('/volunteer-directory')}
+            variant="primary"
+          />
+        </View>
+
+        {/* Recurring Series */}
+        {series.length > 0 && (
+          <View style={{ marginTop: Spacing.xl }}>
+            <Text style={[Typography.meta, { color: Colors.textSecondary, marginBottom: Spacing.md }]}>
+              RECURRING SERIES
+            </Text>
+            {series.map((s) => {
+              const recurrenceLabel =
+                s.recurrence_type === 'weekly' ? `Every ${DAY_NAMES[s.recurrence_day_of_week]}` : 'Every day';
+              const timeRange = formatTimeRange(s.template_time, s.template_duration_minutes);
+              const nextDateLabel = s.nextOccurrence?.starts_at
+                ? formatOccurrenceDateHeading(s.nextOccurrence.starts_at)
+                : null;
+
               return (
                 <TouchableOpacity
-                  onPress={() => router.push({ pathname: '/occurrence/[id]', params: { id: item.id } })}
-                  style={{ opacity: isActive ? 1 : 0.5 }}
+                  key={s.id}
+                  onPress={() => router.push({ pathname: '/series/[id]', params: { id: s.id } })}
                 >
-                  <Card padding="md" style={{ width: 130 }}>
-                    <Text style={[Typography.cardTitle, { color: Colors.textPrimary, marginBottom: Spacing.sm }]}>
-                      {item.starts_at ? formatShortDate(item.starts_at) : '—'}
-                    </Text>
-                    <Text style={[Typography.meta, { color: Colors.textSecondary, marginBottom: Spacing.sm }]}>
-                      {item.volunteers_count} / {target}
-                    </Text>
-                    <View
-                      style={{
-                        alignSelf: 'flex-start',
-                        backgroundColor: isActive ? Colors.category.teal.bg : Colors.category.coral.bg,
-                        paddingHorizontal: Spacing.sm,
-                        paddingVertical: 2,
-                        borderRadius: BorderRadius.pill,
-                      }}
-                    >
-                      <Text
-                        style={[
-                          Typography.badge,
-                          { color: isActive ? Colors.category.teal.text : Colors.category.coral.text },
-                        ]}
-                      >
-                        {isActive ? 'Active' : 'Cancelled'}
-                      </Text>
+                  <Card padding="md" style={{ marginBottom: Layout.cardGap }}>
+                    <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start' }}>
+                      <View style={{ flex: 1, marginRight: Spacing.md }}>
+                        <Text style={[Typography.cardTitle, { color: Colors.textPrimary, marginBottom: Spacing.sm }]}>
+                          {s.title}
+                        </Text>
+                        <Text style={[Typography.meta, { color: Colors.textSecondary, marginBottom: Spacing.xs }]}>
+                          {recurrenceLabel} · {timeRange}
+                        </Text>
+                        <Text style={[Typography.meta, { color: Colors.textSecondary }]}>
+                          {s.upcomingCount} upcoming date{s.upcomingCount === 1 ? '' : 's'}
+                        </Text>
+                      </View>
+                      <View style={{ flexDirection: 'row', alignItems: 'center', gap: Spacing.md }}>
+                        <TouchableOpacity
+                          onPress={(e) => {
+                            e.stopPropagation();
+                            router.push({ pathname: '/edit-series/[id]', params: { id: s.id } });
+                          }}
+                          hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+                          accessibilityLabel="Edit this series"
+                        >
+                          <Pencil size={18} color={Colors.primary} strokeWidth={1.75} />
+                        </TouchableOpacity>
+                        <TouchableOpacity
+                          onPress={(e) => {
+                            e.stopPropagation();
+                            setSeriesActionSheetItem(s);
+                          }}
+                          hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+                        >
+                          <MoreHorizontal size={20} color={Colors.textSecondary} />
+                        </TouchableOpacity>
+                      </View>
                     </View>
+
+                    {s.nextOccurrence && (
+                      <View
+                        style={{
+                          marginTop: Spacing.md,
+                          paddingTop: Spacing.md,
+                          borderTopWidth: 1,
+                          borderTopColor: Colors.border,
+                        }}
+                      >
+                        <Text style={[Typography.meta, { color: Colors.textSecondary }]}>
+                          Next: {nextDateLabel} · {s.nextOccurrence.volunteers_count} / {s.nextOccurrence.target_volunteers || 0} signed up
+                        </Text>
+                      </View>
+                    )}
                   </Card>
                 </TouchableOpacity>
               );
-            }}
-          />
-        </View>
-      )}
-
-      {/* Charity Info Card */}
-      <Card padding="lg" style={{ marginBottom: Spacing.xl }}>
-        <View style={{ marginBottom: Spacing.md }}>
-          <Text style={[Typography.meta, { color: Colors.textSecondary, marginBottom: Spacing.sm }]}>
-            ORGANIZATION
-          </Text>
-          <Text
-            style={[Typography.heroTitle, { color: Colors.textPrimary, marginBottom: Spacing.sm }]}
-          >
-            {charity.name}
-          </Text>
-          {charity.verified && (
-            <Text style={[Typography.badge, { color: Colors.primary }]}>
-              ✓ Verified
-            </Text>
-          )}
-          {!charity.verified && (
-            <Text style={[Typography.meta, { color: Colors.textSecondary }]}>
-              Pending verification
-            </Text>
-          )}
-        </View>
-
-        {charity.description && (
-          <View style={{ marginBottom: Spacing.md }}>
-            <Text
-              style={[Typography.body, { color: Colors.textSecondary, lineHeight: 20 }]}
-            >
-              {charity.description}
-            </Text>
+            })}
           </View>
         )}
 
-        {charity.address && (
-          <View>
-            <Text style={[Typography.meta, { color: Colors.textSecondary }]}>
-              📍 {charity.address}
-            </Text>
-          </View>
-        )}
-      </Card>
+        {/* Opportunities List: upcoming ones first so a past Friday never sits
+            above (or gets read as "Active" ahead of) what's coming next. Past
+            ones are kept below under their own heading, still with the same
+            View/Delete actions, so the coordinator can still see who came. */}
+        {opportunities.length > 0 ? (
+          <>
+            {(() => {
+              // The pinned event already has the big card at the top, so it
+              // isn't repeated here.
+              const upcoming = opportunities
+                .filter((o) => !isPastOpportunity(o) && o.id !== featuredEvent?.id)
+                .sort((a, b) => {
+                  const aTime = a.starts_at ? new Date(a.starts_at).getTime() : Infinity;
+                  const bTime = b.starts_at ? new Date(b.starts_at).getTime() : Infinity;
+                  return aTime - bTime;
+                });
+              const past = opportunities
+                .filter((o) => isPastOpportunity(o))
+                .sort((a, b) => new Date(b.starts_at!).getTime() - new Date(a.starts_at!).getTime());
 
-      {/* Quick Stats - two cards with surfaceMuted background */}
-      <View style={{ gap: Spacing.md, marginBottom: Spacing.xl }}>
-        <View
-          style={{
-            backgroundColor: Colors.surfaceMuted,
-            borderRadius: BorderRadius.sm,
-            padding: 16,
-          }}
-        >
-          <Text style={[Typography.meta, { color: Colors.textSecondary, marginBottom: Spacing.sm }]}>
-            ACTIVE OPPORTUNITIES
-          </Text>
-          <Text style={[Typography.statNumber, { color: Colors.textPrimary }]}>
-            {opportunities.filter((o) => o.status === 'active').length}
-          </Text>
-        </View>
-
-        <View
-          style={{
-            backgroundColor: Colors.surfaceMuted,
-            borderRadius: BorderRadius.sm,
-            padding: 16,
-          }}
-        >
-          <Text style={[Typography.meta, { color: Colors.textSecondary, marginBottom: Spacing.sm }]}>
-            TOTAL APPLICATIONS
-          </Text>
-          <Text style={[Typography.statNumber, { color: Colors.textPrimary }]}>
-            {opportunities.reduce((sum, o) => sum + o._applicationCount, 0)}
-          </Text>
-        </View>
-      </View>
-
-      {/* Action Buttons */}
-      <View style={{ gap: Spacing.md, marginBottom: Spacing.xl }}>
-        <Button
-          label="Post an Opportunity"
-          onPress={() => setShowPostModal(true)}
-          variant="primary"
-        />
-        <Button
-          label="View Volunteer Directory"
-          onPress={() => router.push('/volunteer-directory')}
-          variant="ghost"
-        />
-      </View>
-
-      {/* Recurring Series */}
-      {series.length > 0 && (
-        <View style={{ marginTop: Spacing.xl }}>
-          <Text style={[Typography.meta, { color: Colors.textSecondary, marginBottom: Spacing.md }]}>
-            RECURRING SERIES
-          </Text>
-          {series.map((s) => {
-            const recurrenceLabel =
-              s.recurrence_type === 'weekly' ? `Every ${DAY_NAMES[s.recurrence_day_of_week]}` : 'Every day';
-            const timeRange = formatTimeRange(s.template_time, s.template_duration_minutes);
-            const nextDateLabel = s.nextOccurrence?.starts_at
-              ? formatOccurrenceDateHeading(s.nextOccurrence.starts_at)
-              : null;
-
-            return (
-              <TouchableOpacity
-                key={s.id}
-                onPress={() => router.push({ pathname: '/series/[id]', params: { id: s.id } })}
-              >
-                <Card padding="md" style={{ marginBottom: Layout.cardGap }}>
-                  <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start' }}>
-                    <View style={{ flex: 1, marginRight: Spacing.md }}>
-                      <Text style={[Typography.cardTitle, { color: Colors.textPrimary, marginBottom: Spacing.sm }]}>
-                        {s.title}
+              return (
+                <>
+                  {upcoming.length > 0 && (
+                    <View style={{ marginTop: Spacing.xl }}>
+                      <Text style={[Typography.meta, { color: Colors.textSecondary, marginBottom: Spacing.md }]}>
+                        UPCOMING
                       </Text>
-                      <Text style={[Typography.meta, { color: Colors.textSecondary, marginBottom: Spacing.xs }]}>
-                        {recurrenceLabel} · {timeRange}
-                      </Text>
-                      <Text style={[Typography.meta, { color: Colors.textSecondary }]}>
-                        {s.upcomingCount} upcoming date{s.upcomingCount === 1 ? '' : 's'}
-                      </Text>
-                    </View>
-                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: Spacing.md }}>
-                      <TouchableOpacity
-                        onPress={(e) => {
-                          e.stopPropagation();
-                          router.push({ pathname: '/edit-series/[id]', params: { id: s.id } });
-                        }}
-                        hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-                        accessibilityLabel="Edit this series"
-                      >
-                        <Pencil size={18} color={Colors.primary} strokeWidth={1.75} />
-                      </TouchableOpacity>
-                      <TouchableOpacity
-                        onPress={(e) => {
-                          e.stopPropagation();
-                          setSeriesActionSheetItem(s);
-                        }}
-                        hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-                      >
-                        <MoreHorizontal size={20} color={Colors.textSecondary} />
-                      </TouchableOpacity>
-                    </View>
-                  </View>
-
-                  {s.nextOccurrence && (
-                    <View
-                      style={{
-                        marginTop: Spacing.md,
-                        paddingTop: Spacing.md,
-                        borderTopWidth: 1,
-                        borderTopColor: Colors.border,
-                      }}
-                    >
-                      <Text style={[Typography.meta, { color: Colors.textSecondary }]}>
-                        Next: {nextDateLabel} · {s.nextOccurrence.volunteers_count} / {s.nextOccurrence.target_volunteers || 0} signed up
-                      </Text>
+                      <FlatList
+                        data={upcoming}
+                        renderItem={renderOpportunityCard}
+                        keyExtractor={(item) => item.id}
+                        scrollEnabled={false}
+                        contentContainerStyle={{ paddingBottom: Spacing.xl }}
+                      />
                     </View>
                   )}
-                </Card>
-              </TouchableOpacity>
-            );
-          })}
+
+                  {past.length > 0 && (
+                    <View style={{ marginTop: Spacing.md }}>
+                      <Text style={[Typography.meta, { color: Colors.textSecondary, marginBottom: Spacing.md }]}>
+                        PAST
+                      </Text>
+                      <FlatList
+                        data={past}
+                        renderItem={renderOpportunityCard}
+                        keyExtractor={(item) => item.id}
+                        scrollEnabled={false}
+                        contentContainerStyle={{ paddingBottom: Spacing.xl }}
+                      />
+                    </View>
+                  )}
+                </>
+              );
+            })()}
+          </>
+        ) : (
+          renderEmptyState()
+        )}
+
+        {/* Quick stats: small, at the bottom */}
+        <View style={{ flexDirection: 'row', gap: Spacing.sm, marginTop: Spacing.lg }}>
+          <View style={{ flex: 1, backgroundColor: Colors.surfaceMuted, borderRadius: BorderRadius.sm, padding: Spacing.md }}>
+            <Text style={[Typography.statNumber, { color: Colors.textPrimary }]}>
+              {opportunities.filter((o) => o.status === 'active').length}
+            </Text>
+            <Text style={[Typography.meta, { color: Colors.textSecondary }]}>Active opportunities</Text>
+          </View>
+          <View style={{ flex: 1, backgroundColor: Colors.surfaceMuted, borderRadius: BorderRadius.sm, padding: Spacing.md }}>
+            <Text style={[Typography.statNumber, { color: Colors.textPrimary }]}>
+              {opportunities.reduce((sum, o) => sum + o._applicationCount, 0)}
+            </Text>
+            <Text style={[Typography.meta, { color: Colors.textSecondary }]}>Total applications</Text>
+          </View>
         </View>
-      )}
 
-      {/* Opportunities List: upcoming ones first so a past Friday never sits
-          above (or gets read as "Active" ahead of) what's coming next. Past
-          ones are kept below under their own heading, still with the same
-          View/Delete actions, so the coordinator can still see who came. */}
-      {opportunities.length > 0 ? (
-        <>
-          {(() => {
-            // The pinned event already has the big card at the top, so it
-            // isn't repeated here.
-            const upcoming = opportunities
-              .filter((o) => !isPastOpportunity(o) && o.id !== featuredEvent?.id)
-              .sort((a, b) => {
-                const aTime = a.starts_at ? new Date(a.starts_at).getTime() : Infinity;
-                const bTime = b.starts_at ? new Date(b.starts_at).getTime() : Infinity;
-                return aTime - bTime;
-              });
-            const past = opportunities
-              .filter((o) => isPastOpportunity(o))
-              .sort((a, b) => new Date(b.starts_at!).getTime() - new Date(a.starts_at!).getTime());
+        {/* Room so the + button never covers the last card */}
+        <View style={{ height: 88 }} />
 
-            return (
-              <>
-                {upcoming.length > 0 && (
-                  <View style={{ marginTop: Spacing.xl }}>
-                    <Text style={[Typography.meta, { color: Colors.textSecondary, marginBottom: Spacing.md }]}>
-                      UPCOMING
-                    </Text>
-                    <FlatList
-                      data={upcoming}
-                      renderItem={renderOpportunityCard}
-                      keyExtractor={(item) => item.id}
-                      scrollEnabled={false}
-                      contentContainerStyle={{ paddingBottom: Spacing.xl }}
-                    />
-                  </View>
-                )}
+        {/* Opportunity Action Sheet */}
+        {actionSheetItem && (
+          <OpportunityActionSheet
+            visible={!!actionSheetItem}
+            title={actionSheetItem.title}
+            showCancelOccurrence={actionSheetItem.status === 'active'}
+            onDuplicate={() => handleDuplicateOpportunity(actionSheetItem)}
+            onCancelOccurrence={() => handleCancelOccurrence(actionSheetItem)}
+            onDismiss={() => setActionSheetItem(null)}
+          />
+        )}
 
-                {past.length > 0 && (
-                  <View style={{ marginTop: Spacing.md }}>
-                    <Text style={[Typography.meta, { color: Colors.textSecondary, marginBottom: Spacing.md }]}>
-                      PAST
-                    </Text>
-                    <FlatList
-                      data={past}
-                      renderItem={renderOpportunityCard}
-                      keyExtractor={(item) => item.id}
-                      scrollEnabled={false}
-                      contentContainerStyle={{ paddingBottom: Spacing.xl }}
-                    />
-                  </View>
-                )}
-              </>
-            );
-          })()}
-        </>
-      ) : (
-        renderEmptyState()
-      )}
+        {/* Series Action Sheet */}
+        {seriesActionSheetItem && (
+          <SeriesActionSheet
+            visible={!!seriesActionSheetItem}
+            title={seriesActionSheetItem.title}
+            onManageSeries={() => {
+              const seriesId = seriesActionSheetItem.id;
+              setSeriesActionSheetItem(null);
+              router.push({ pathname: '/series/[id]', params: { id: seriesId } });
+            }}
+            onAddExceptionDate={() => {
+              setExceptionDatePickerSeriesId(seriesActionSheetItem.id);
+              setSeriesActionSheetItem(null);
+            }}
+            onDismiss={() => setSeriesActionSheetItem(null)}
+          />
+        )}
 
-      {/* Opportunity Action Sheet */}
-      {actionSheetItem && (
-        <OpportunityActionSheet
-          visible={!!actionSheetItem}
-          title={actionSheetItem.title}
-          showCancelOccurrence={actionSheetItem.status === 'active'}
-          onDuplicate={() => handleDuplicateOpportunity(actionSheetItem)}
-          onCancelOccurrence={() => handleCancelOccurrence(actionSheetItem)}
-          onDismiss={() => setActionSheetItem(null)}
-        />
-      )}
+        {/* Exception Date Picker */}
+        {exceptionDatePickerSeriesId && (
+          <DateTimePicker
+            value={new Date()}
+            mode="date"
+            display="default"
+            onChange={(event, selectedDate) => {
+              const seriesId = exceptionDatePickerSeriesId;
+              setExceptionDatePickerSeriesId(null);
+              if (selectedDate && seriesId) {
+                handleAddExceptionDate(seriesId, selectedDate);
+              }
+            }}
+          />
+        )}
 
-      {/* Series Action Sheet */}
-      {seriesActionSheetItem && (
-        <SeriesActionSheet
-          visible={!!seriesActionSheetItem}
-          title={seriesActionSheetItem.title}
-          onManageSeries={() => {
-            const seriesId = seriesActionSheetItem.id;
-            setSeriesActionSheetItem(null);
-            router.push({ pathname: '/series/[id]', params: { id: seriesId } });
-          }}
-          onAddExceptionDate={() => {
-            setExceptionDatePickerSeriesId(seriesActionSheetItem.id);
-            setSeriesActionSheetItem(null);
-          }}
-          onDismiss={() => setSeriesActionSheetItem(null)}
-        />
-      )}
+        {/* Post Opportunity Modal */}
+        {charity && (
+          <PostOpportunityModal
+            visible={showPostModal}
+            charityId={charity.id}
+            charityName={charity.name}
+            onClose={() => setShowPostModal(false)}
+            onSuccess={() => {
+              setShowPostModal(false);
+              fetchCharityAndOpportunities();
+            }}
+          />
+        )}
+      </Screen>
 
-      {/* Exception Date Picker */}
-      {exceptionDatePickerSeriesId && (
-        <DateTimePicker
-          value={new Date()}
-          mode="date"
-          display="default"
-          onChange={(event, selectedDate) => {
-            const seriesId = exceptionDatePickerSeriesId;
-            setExceptionDatePickerSeriesId(null);
-            if (selectedDate && seriesId) {
-              handleAddExceptionDate(seriesId, selectedDate);
-            }
-          }}
-        />
-      )}
-
-      {/* Post Opportunity Modal */}
-      {charity && (
-        <PostOpportunityModal
-          visible={showPostModal}
-          charityId={charity.id}
-          charityName={charity.name}
-          onClose={() => setShowPostModal(false)}
-          onSuccess={() => {
-            setShowPostModal(false);
-            fetchCharityAndOpportunities();
-          }}
-        />
-      )}
-    </Screen>
+      {/* Post an opportunity: floating + button, bottom right above the tab bar */}
+      <TouchableOpacity
+        onPress={() => setShowPostModal(true)}
+        accessibilityLabel="Post an opportunity"
+        activeOpacity={0.85}
+        style={{
+          position: 'absolute',
+          right: Spacing.lg,
+          bottom: Spacing.lg,
+          width: 60,
+          height: 60,
+          borderRadius: 30,
+          backgroundColor: Colors.primary,
+          alignItems: 'center',
+          justifyContent: 'center',
+          shadowColor: '#000',
+          shadowOpacity: 0.2,
+          shadowRadius: 8,
+          shadowOffset: { width: 0, height: 4 },
+          elevation: 6,
+        }}
+      >
+        <Plus size={28} color={Colors.onPrimary} strokeWidth={2.25} />
+      </TouchableOpacity>
+    </View>
   );
 }
 

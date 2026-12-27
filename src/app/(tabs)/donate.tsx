@@ -14,6 +14,7 @@ import { haptics } from '@/lib/haptics';
 import { PledgeModal, PledgeableItem } from '@/components/PledgeModal';
 import { ReceivedTick } from '@/components/ReceivedTick';
 import { PledgeStatus, SponsorshipItemStatus } from '@/types/sponsorship';
+import { withRoleGuard } from '@/components/auth/RoleGate';
 
 interface BrowseItem {
   id: string;
@@ -58,7 +59,7 @@ function periodLabel(periodEnd: string): string {
   return end.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
 }
 
-export default function DonateScreen() {
+function DonateScreen() {
   const { session } = useAuth();
   const [tab, setTab] = useState<'browse' | 'mine'>('browse');
   const [items, setItems] = useState<BrowseItem[]>([]);
@@ -634,3 +635,6 @@ export default function DonateScreen() {
     </SafeAreaView>
   );
 }
+
+// Volunteer-only route: a coordinator is sent to their dashboard instead.
+export default withRoleGuard(DonateScreen, 'volunteer');

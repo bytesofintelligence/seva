@@ -8,7 +8,12 @@ import { useAuth, UserRole } from '@/context/auth-context';
 import { Colors, Spacing } from '@/constants/design-tokens';
 
 /**
- * Route-level role guard for coordinator-only screens.
+ * Route-level role guard for coordinator-only and volunteer-only screens.
+ *
+ * On the volunteer side it also stops a coordinator briefly seeing the
+ * volunteer Browse page (with their personal name) on launch: "/" is the
+ * volunteer tab, and it used to render before the root layout had looked up
+ * the role and moved them to the dashboard.
  *
  * This exists so a coordinator screen cannot be reached by deep link or by a
  * stale navigation stack just because its entry point button was hidden. It is
@@ -65,7 +70,7 @@ export function withRoleGuard<P extends object>(
           }}
         >
           <ThemedText style={{ color: Colors.textPrimary, fontSize: 16, textAlign: 'center' }}>
-            This area is for charity coordinators.
+            {allowed === 'charity' ? 'This area is for charity coordinators.' : 'This area is for volunteers.'}
           </ThemedText>
           <Button label="Back to SEVA" onPress={() => router.replace('/(tabs)')} variant="primary" />
         </View>

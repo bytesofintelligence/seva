@@ -8,6 +8,7 @@ import { ThemedText } from '@/components/themed-text';
 import { Spacing, Colors, BorderRadius } from '@/constants/design-tokens';
 import { useAuth } from '@/context/auth-context';
 import { supabase } from '@/lib/supabase';
+import { withRoleGuard } from '@/components/auth/RoleGate';
 
 interface Application {
   id: string;
@@ -34,7 +35,7 @@ const STATUS_COLORS: Record<string, 'teal' | 'coral' | 'blue' | 'purple' | 'ambe
   cancelled: 'amber',
 };
 
-export default function ApplicationsScreen() {
+function ApplicationsScreen() {
   const router = useRouter();
   const { session } = useAuth();
   const [applications, setApplications] = useState<Application[]>([]);
@@ -307,3 +308,6 @@ export default function ApplicationsScreen() {
     </Screen>
   );
 }
+
+// Volunteer-only route: a coordinator is sent to their dashboard instead.
+export default withRoleGuard(ApplicationsScreen, 'volunteer');

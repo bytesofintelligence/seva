@@ -9,6 +9,7 @@ import { DateSelectionSheet } from "@/components/DateSelectionSheet";
 import { Colors, Spacing, Typography, BorderRadius, Layout } from "@/constants/design-tokens";
 import { useAuth } from "@/context/auth-context";
 import { supabase } from "@/lib/supabase";
+import { withRoleGuard } from "@/components/auth/RoleGate";
 
 interface Opportunity {
   id: string;
@@ -65,7 +66,7 @@ function CharityLogo({ charity }: { charity: Opportunity["charities"] }) {
   return <AvatarDisplay avatarUrl={charity?.avatar_url} fullName={charity?.name} size="sm" />;
 }
 
-export default function HomeScreen() {
+function HomeScreen() {
   const router = useRouter();
   const { session, profileRefreshToken } = useAuth();
   const [opportunities, setOpportunities] = useState<Opportunity[]>([]);
@@ -665,3 +666,6 @@ export default function HomeScreen() {
     </Screen>
   );
 }
+
+// Volunteer-only route: a coordinator is sent to their dashboard instead.
+export default withRoleGuard(HomeScreen, "volunteer");
