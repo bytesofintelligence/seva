@@ -191,8 +191,8 @@ export default function VerifyEmailScreen() {
       title="Check your email"
       subtitle={
         knownEmail
-          ? `We sent a verification email to ${knownEmail}. Tap the link on this phone, or enter the code from the email below.`
-          : 'We sent you a verification email. Tap the link on this phone, or enter the code from the email below.'
+          ? `We sent a verification email to ${knownEmail}. Using this same device, tap the link in the email or enter the verification code below.`
+          : 'We sent you a verification email. Using this same device, tap the link in the email or enter the verification code below.'
       }
     >
       {error ? <AuthMessage tone="error">{error}</AuthMessage> : null}

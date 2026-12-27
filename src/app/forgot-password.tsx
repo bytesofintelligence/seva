@@ -129,7 +129,7 @@ export default function ForgotPasswordScreen() {
     return (
       <AuthScreenShell
         title="Check your email"
-        subtitle={`If an account exists for ${email.trim()}, we've sent a reset email. Tap the link on this phone, or enter the code from the email below.`}
+        subtitle={`If an account exists for ${email.trim()}, we've sent a reset email. Using this same device, tap the link in the email or enter the verification code below.`}
         onBack={() => router.replace('/login')}
         backLabel="← Back to log in"
       >
@@ -218,7 +218,7 @@ export default function ForgotPasswordScreen() {
           textAlign: 'center',
         }}
       >
-        The link works on this phone. Reading the email somewhere else? Use
+        The link only works on this device. Reading the email somewhere else? Use
         the code instead.
       </ThemedText>
     </AuthScreenShell>
