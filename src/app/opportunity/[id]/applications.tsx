@@ -25,7 +25,6 @@ interface Application {
     location: string | null;
     can_drive: boolean;
     can_drive_van: boolean;
-    can_collect_and_deliver: boolean;
   } | null;
 }
 
@@ -100,8 +99,7 @@ function ApplicationsScreen() {
             bio,
             location,
             can_drive,
-            can_drive_van,
-            can_collect_and_deliver
+            can_drive_van
           )
         `
         )
@@ -308,7 +306,7 @@ function ApplicationsScreen() {
           </ThemedText>
 
           {/* Volunteer Capabilities */}
-          {(item.profiles?.can_drive || item.profiles?.can_drive_van || item.profiles?.can_collect_and_deliver) && (
+          {(item.profiles?.can_drive || item.profiles?.can_drive_van) && (
             <View
               style={{
                 backgroundColor: Colors.primaryTintBg,
@@ -326,9 +324,8 @@ function ApplicationsScreen() {
                 }}
               >
                 {[
-                  item.profiles?.can_drive && '🚗 Can drive',
+                  item.profiles?.can_drive && '🚗 Can drive (own car)',
                   item.profiles?.can_drive_van && '🚐 Can drive van',
-                  item.profiles?.can_collect_and_deliver && '📦 Can collect & deliver',
                 ]
                   .filter(Boolean)
                   .join(' • ')}

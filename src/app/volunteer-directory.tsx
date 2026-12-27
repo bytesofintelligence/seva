@@ -18,7 +18,6 @@ interface VolunteerProfile {
   location: string | null;
   can_drive: boolean;
   can_drive_van: boolean;
-  can_collect_and_deliver: boolean;
 }
 
 function VolunteerDirectoryScreen() {
@@ -42,7 +41,7 @@ function VolunteerDirectoryScreen() {
 
       const { data, error: fetchError } = await supabase
         .from('profiles')
-        .select('id, full_name, avatar_url, volunteer_id, bio, location, can_drive, can_drive_van, can_collect_and_deliver')
+        .select('id, full_name, avatar_url, volunteer_id, bio, location, can_drive, can_drive_van')
         .eq('role', 'volunteer')
         .order('created_at', { ascending: false });
 
@@ -146,20 +145,6 @@ function VolunteerDirectoryScreen() {
                 >
                   <Text style={[Typography.badge, { color: Colors.category.blue.text }]}>
                     Van Driver
-                  </Text>
-                </View>
-              )}
-              {item.can_collect_and_deliver && (
-                <View
-                  style={{
-                    backgroundColor: Colors.category.coral.bg,
-                    paddingHorizontal: Spacing.sm,
-                    paddingVertical: 2,
-                    borderRadius: BorderRadius.sm,
-                  }}
-                >
-                  <Text style={[Typography.badge, { color: Colors.category.coral.text }]}>
-                    Collects & Delivers
                   </Text>
                 </View>
               )}

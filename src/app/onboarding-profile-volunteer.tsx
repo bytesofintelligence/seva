@@ -19,7 +19,6 @@ interface VolunteerProfile {
   location: string | null;
   can_drive: boolean;
   can_drive_van: boolean;
-  can_collect_and_deliver: boolean;
   profile_completed: boolean;
 }
 
@@ -36,7 +35,6 @@ export default function OnboardingProfileVolunteerScreen() {
   const [location, setLocation] = useState('');
   const [canDrive, setCanDrive] = useState(false);
   const [canDriveVan, setCanDriveVan] = useState(false);
-  const [canCollectDeliver, setCanCollectDeliver] = useState(false);
   const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
 
   useEffect(() => {
@@ -61,7 +59,6 @@ export default function OnboardingProfileVolunteerScreen() {
         setLocation(data.location || '');
         setCanDrive(data.can_drive || false);
         setCanDriveVan(data.can_drive_van || false);
-        setCanCollectDeliver(data.can_collect_and_deliver || false);
         setAvatarUrl(data.avatar_url);
       }
     } catch (err) {
@@ -102,7 +99,6 @@ export default function OnboardingProfileVolunteerScreen() {
           location: location.trim() || null,
           can_drive: canDrive,
           can_drive_van: canDriveVan,
-          can_collect_and_deliver: canCollectDeliver,
           profile_completed: true, // Mark onboarding as complete
         })
         .eq('id', session.user.id);
@@ -242,7 +238,7 @@ export default function OnboardingProfileVolunteerScreen() {
           />
         </View>
 
-        {/* Driving Capabilities */}
+        {/* Skills */}
         <Card shadow="sm" padding="lg">
           <ThemedText
             type="h3"
@@ -251,7 +247,7 @@ export default function OnboardingProfileVolunteerScreen() {
               color: Colors.textPrimary,
             }}
           >
-            What can you help with? (optional)
+            Skills (optional)
           </ThemedText>
 
           <View style={{ gap: Spacing.md }}>
@@ -265,8 +261,8 @@ export default function OnboardingProfileVolunteerScreen() {
                 paddingVertical: Spacing.sm,
               }}
             >
-              <ThemedText style={{ color: Colors.textPrimary }}>
-                I can drive
+              <ThemedText style={{ color: Colors.textPrimary, flex: 1 }}>
+                I can drive and am willing to use my own car
               </ThemedText>
               <View
                 style={{
@@ -325,42 +321,6 @@ export default function OnboardingProfileVolunteerScreen() {
               </View>
             </TouchableOpacity>
 
-            {/* Can Collect & Deliver Toggle */}
-            <TouchableOpacity
-              onPress={() => setCanCollectDeliver(!canCollectDeliver)}
-              style={{
-                flexDirection: 'row',
-                alignItems: 'center',
-                justifyContent: 'space-between',
-                paddingVertical: Spacing.sm,
-              }}
-            >
-              <ThemedText style={{ color: Colors.textPrimary, flex: 1 }}>
-                I'm willing to collect items and deliver to the charity
-              </ThemedText>
-              <View
-                style={{
-                  width: 50,
-                  height: 28,
-                  borderRadius: 14,
-                  backgroundColor: canCollectDeliver
-                    ? Colors.primary
-                    : Colors.border,
-                  justifyContent: 'center',
-                  paddingHorizontal: 2,
-                }}
-              >
-                <View
-                  style={{
-                    width: 24,
-                    height: 24,
-                    borderRadius: 12,
-                    backgroundColor: Colors.cardBg,
-                    marginLeft: canCollectDeliver ? 24 : 0,
-                  }}
-                />
-              </View>
-            </TouchableOpacity>
           </View>
         </Card>
 

@@ -19,7 +19,6 @@ interface VolunteerProfile {
   volunteer_id: string | null;
   can_drive: boolean;
   can_drive_van: boolean;
-  can_collect_and_deliver: boolean;
 }
 
 export default function VolunteerProfileScreen() {
@@ -45,7 +44,7 @@ export default function VolunteerProfileScreen() {
       const { data, error: fetchError } = await supabase
         .from('profiles')
         .select(
-          'id, full_name, avatar_url, bio, location, phone, volunteer_id, can_drive, can_drive_van, can_collect_and_deliver'
+          'id, full_name, avatar_url, bio, location, phone, volunteer_id, can_drive, can_drive_van'
         )
         .eq('id', id)
         .single();
@@ -256,7 +255,7 @@ export default function VolunteerProfileScreen() {
         )}
 
         {/* Capabilities */}
-        {(volunteer.can_drive || volunteer.can_drive_van || volunteer.can_collect_and_deliver) && (
+        {(volunteer.can_drive || volunteer.can_drive_van) && (
           <Card shadow="sm" padding="lg" style={{ marginBottom: Spacing.lg }}>
             <ThemedText
               style={{
@@ -266,7 +265,7 @@ export default function VolunteerProfileScreen() {
                 fontWeight: '600',
               }}
             >
-              WHAT THEY CAN HELP WITH
+              SKILLS
             </ThemedText>
 
             <View style={{ gap: Spacing.sm }}>
@@ -294,7 +293,7 @@ export default function VolunteerProfileScreen() {
                       fontWeight: '500',
                     }}
                   >
-                    Can drive
+                    Can drive (own car)
                   </ThemedText>
                 </View>
               )}
@@ -324,35 +323,6 @@ export default function VolunteerProfileScreen() {
                     }}
                   >
                     Can drive a van
-                  </ThemedText>
-                </View>
-              )}
-
-              {volunteer.can_collect_and_deliver && (
-                <View
-                  style={{
-                    flexDirection: 'row',
-                    alignItems: 'center',
-                    paddingVertical: Spacing.sm,
-                  }}
-                >
-                  <ThemedText
-                    style={{
-                      color: Colors.primary,
-                      fontSize: 18,
-                      marginRight: Spacing.md,
-                    }}
-                  >
-                    📦
-                  </ThemedText>
-                  <ThemedText
-                    style={{
-                      color: Colors.textPrimary,
-                      fontSize: 14,
-                      fontWeight: '500',
-                    }}
-                  >
-                    Willing to collect items & deliver to charity
                   </ThemedText>
                 </View>
               )}
