@@ -7,11 +7,11 @@ import { Screen, Card, Button, SkeletonCard } from '@/components/ui';
 import { Spacing, Colors, BorderRadius, Typography, Layout } from '@/constants/design-tokens';
 import { useAuth } from '@/context/auth-context';
 import { supabase } from '@/lib/supabase';
+import { formatQuantity } from '@/lib/sponsorship-math';
 import { SponsorshipItemModal } from '@/components/SponsorshipItemModal';
 import {
   SPONSORSHIP_ITEM_STATUS_LABEL,
   colorForItemStatus,
-  colorForCategory,
 } from '@/constants/sponsorship-categories';
 import { SponsorshipItemStatus } from '@/types/sponsorship';
 import { withRoleGuard } from '@/components/auth/RoleGate';
@@ -97,10 +97,11 @@ function SponsorsScreen() {
         const progress = progressById.get(it.id);
         return {
           ...it,
-          quantity_pledged: progress?.quantity_pledged ?? 0,
-          amount_pledged: progress?.amount_pledged ?? 0,
-          amount_received: progress?.amount_received ?? 0,
-          quantity_remaining: progress?.quantity_remaining ?? it.quantity_needed,
+          // Numbers (038: item counts can be fractional).
+          quantity_pledged: Number(progress?.quantity_pledged ?? 0),
+          amount_pledged: Number(progress?.amount_pledged ?? 0),
+          amount_received: Number(progress?.amount_received ?? 0),
+          quantity_remaining: Number(progress?.quantity_remaining ?? it.quantity_needed),
         };
       });
 
@@ -136,8 +137,8 @@ function SponsorsScreen() {
       item.quantity_needed > 0
         ? Math.min(1, item.quantity_pledged / item.quantity_needed)
         : 0;
-    const catColor = colorForCategory(item.category);
-    const barColor = Colors.category[catColor].text;
+    // One colour for every item: the category colour carried no meaning.
+    const barColor = Colors.primary;
 
     // A "past" item still carries whatever status it last had (open,
     // fully_pledged) unless the charity explicitly closed/fulfilled it — the
@@ -212,7 +213,7 @@ function SponsorsScreen() {
               £{item.amount_pledged.toFixed(2)} of £{item.total_cost.toFixed(2)} raised
             </Text>
             <Text style={[Typography.meta, { color: Colors.textSecondary }]}>
-              {item.quantity_remaining} {item.unit_label} left
+              {formatQuantity(item.quantity_remaining)} {item.unit_label} left
             </Text>
           </View>
         </Card>

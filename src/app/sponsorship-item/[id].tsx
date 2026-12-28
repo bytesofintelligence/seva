@@ -1,7 +1,7 @@
 import { useCallback, useState } from 'react';
-import { View, Text, ActivityIndicator, ScrollView, TouchableOpacity, Alert } from 'react-native';
+import { View, Text, ActivityIndicator, ScrollView, TouchableOpacity, Alert, Linking } from 'react-native';
 import { useLocalSearchParams, useRouter, useFocusEffect } from 'expo-router';
-import { ArrowLeft, Pencil } from 'lucide-react-native';
+import { ArrowLeft, Pencil, Phone } from 'lucide-react-native';
 
 import { Screen, Card, Button } from '@/components/ui';
 import { AvatarDisplay } from '@/components/AvatarDisplay';
@@ -10,10 +10,10 @@ import { SponsorshipItemModal } from '@/components/SponsorshipItemModal';
 import {
   SPONSORSHIP_ITEM_STATUS_LABEL,
   colorForItemStatus,
-  colorForCategory,
 } from '@/constants/sponsorship-categories';
 import { supabase } from '@/lib/supabase';
 import { haptics } from '@/lib/haptics';
+import { formatQuantity } from '@/lib/sponsorship-math';
 import { PledgeStatus, SponsorshipItemStatus } from '@/types/sponsorship';
 
 interface ItemDetail {
@@ -36,6 +36,7 @@ interface Progress {
   amount_pledged: number;
   amount_received: number;
   quantity_remaining: number;
+  amount_remaining: number;
 }
 
 interface PledgeRow {
@@ -49,7 +50,9 @@ interface PledgeRow {
   gift_aid_address: string | null;
   gift_aid_postcode: string | null;
   created_at: string;
-  volunteer: { id: string; full_name: string | null; avatar_url: string | null } | null;
+  /** Set when the coordinator marked a claimed transfer "not received" (037). */
+  not_received_at: string | null;
+  volunteer: { id: string; full_name: string | null; avatar_url: string | null; phone: string | null } | null;
 }
 
 const PLEDGE_STATUS_LABEL: Record<PledgeStatus, string> = {
@@ -94,11 +97,23 @@ export default function SponsorshipItemDetailScreen() {
         .eq('item_id', id)
         .single();
       if (progressError) throw progressError;
-      setProgress(progressData);
+      // Numbers (038: item counts can be fractional, money decides "fully pledged").
+      setProgress(
+        progressData
+          ? {
+              quantity_pledged: Number(progressData.quantity_pledged),
+              quantity_received: Number(progressData.quantity_received),
+              amount_pledged: Number(progressData.amount_pledged),
+              amount_received: Number(progressData.amount_received),
+              quantity_remaining: Number(progressData.quantity_remaining),
+              amount_remaining: Number(progressData.amount_remaining ?? 0),
+            }
+          : null
+      );
 
       const { data: pledgesData, error: pledgesError } = await supabase
         .from('pledges')
-        .select('id, quantity, amount, reference, status, gift_aid, gift_aid_full_name, gift_aid_address, gift_aid_postcode, created_at, volunteer:profiles!pledges_volunteer_id_fkey(id, full_name, avatar_url)')
+        .select('id, quantity, amount, reference, status, gift_aid, gift_aid_full_name, gift_aid_address, gift_aid_postcode, created_at, not_received_at, volunteer:profiles!pledges_volunteer_id_fkey(id, full_name, avatar_url, phone)')
         .eq('item_id', id)
         .order('created_at', { ascending: false });
       if (pledgesError) throw pledgesError;
@@ -147,30 +162,34 @@ export default function SponsorshipItemDetailScreen() {
     );
   };
 
-  const cancelPledge = (pledgeId: string, pledgeStatus: string) => {
+  // The volunteer said they'd sent it but it hasn't arrived: send the pledge
+  // back to "pledged" (037). It keeps its share of the item for another 48
+  // hours and the volunteer's Donate tab asks them to check and send again.
+  const markNotReceived = (pledge: PledgeRow) => {
+    const firstName = pledge.volunteer?.full_name?.split(' ')[0] || 'the volunteer';
     Alert.alert(
-      'Cancel pledge',
-      pledgeStatus === 'transfer_claimed'
-        ? 'The volunteer has marked this as transferred — they may have already sent the money. Only cancel if you\'ve checked your bank statement and the transfer isn\'t there. This cannot be undone.'
-        : 'This will cancel the volunteer\'s pledge. This cannot be undone.',
+      'Transfer not received?',
+      `Check your bank for reference ${pledge.reference} first. We'll let ${firstName} know it hasn't arrived and ask them to check the details and send it again. Their pledge stays open for another 48 hours.`,
       [
         { text: 'Back', style: 'cancel' },
         {
-          text: 'Cancel pledge',
+          text: 'Not received',
           style: 'destructive',
           onPress: async () => {
-            setActionLoadingId(pledgeId);
+            setActionLoadingId(pledge.id);
             try {
               await haptics.medium();
-              const { error: updateError } = await supabase
+              const { data: updated, error: updateError } = await supabase
                 .from('pledges')
-                .update({ status: 'cancelled' })
-                .eq('id', pledgeId);
+                .update({ status: 'pledged' })
+                .eq('id', pledge.id)
+                .select('id');
               if (updateError) throw updateError;
+              if (!updated || updated.length === 0) throw new Error('This pledge could not be updated. Please refresh and try again.');
               await haptics.success();
               fetchData();
             } catch (err: any) {
-              Alert.alert('Error', err?.message || 'Failed to cancel pledge');
+              Alert.alert('Error', err?.message || 'Failed to update the pledge');
             } finally {
               setActionLoadingId(null);
             }
@@ -284,13 +303,13 @@ export default function SponsorshipItemDetailScreen() {
   }
 
   const progressPct = item.quantity_needed > 0 ? Math.min(1, progress.quantity_pledged / item.quantity_needed) : 0;
-  const catColor = colorForCategory(item.category);
-  const barColor = Colors.category[catColor].text;
+  // One colour for every item: the category colour carried no meaning.
+  const barColor = Colors.primary;
   const statusColor = colorForItemStatus(item.status);
   const statusPair = Colors.category[statusColor];
   const canMarkFulfilled =
     (item.status === 'open' || item.status === 'fully_pledged') &&
-    progress.quantity_remaining <= 0 &&
+    progress.amount_remaining <= 0 &&
     pledges.every((p) => ['received', 'cancelled', 'expired'].includes(p.status));
   // Quantity and cost lock once anyone has a live pledge (enforced in 031),
   // and deleting would take those pledge records with it — close instead.
@@ -337,7 +356,9 @@ export default function SponsorshipItemDetailScreen() {
               £{progress.amount_pledged.toFixed(2)} of £{item.total_cost.toFixed(2)} raised
             </Text>
             <Text style={[Typography.meta, { color: Colors.textSecondary }]}>
-              {progress.quantity_remaining} {item.unit_label} left
+              {progress.amount_remaining > 0
+                ? `£${progress.amount_remaining.toFixed(2)} left (about ${formatQuantity(progress.quantity_remaining)} ${item.unit_label})`
+                : 'Fully pledged'}
             </Text>
           </View>
           <Text style={[Typography.meta, { color: Colors.textTertiary }]}>
@@ -379,6 +400,8 @@ export default function SponsorshipItemDetailScreen() {
             : pledge.status === 'cancelled' || pledge.status === 'expired'
             ? Colors.category.coral
             : Colors.category.amber;
+        const markedNotReceived = pledge.status === 'pledged' && !!pledge.not_received_at;
+        const phone = pledge.volunteer?.phone?.trim();
 
         return (
           <View key={pledge.id} style={{ marginBottom: Spacing.md }}>
@@ -394,15 +417,34 @@ export default function SponsorshipItemDetailScreen() {
                     {pledge.volunteer?.full_name || 'Volunteer'}
                   </Text>
                   <Text style={[Typography.meta, { color: Colors.textSecondary }]}>
-                    {pledge.quantity} {item.unit_label} • £{pledge.amount.toFixed(2)}
+                    {formatQuantity(Number(pledge.quantity))} {item.unit_label} • £{Number(pledge.amount).toFixed(2)}
                   </Text>
                 </View>
                 <View style={{ backgroundColor: pledgeStatusPair.bg, paddingHorizontal: Spacing.md, paddingVertical: Spacing.xs, borderRadius: BorderRadius.pill }}>
                   <Text style={[Typography.badge, { color: pledgeStatusPair.text }]}>
-                    {PLEDGE_STATUS_LABEL[pledge.status]}
+                    {markedNotReceived ? 'Not received' : PLEDGE_STATUS_LABEL[pledge.status]}
                   </Text>
                 </View>
               </View>
+
+              {/* Donor's phone, so the coordinator can check in about a transfer */}
+              {phone ? (
+                <TouchableOpacity
+                  onPress={() => Linking.openURL(`tel:${phone.replace(/[^\d+]/g, '')}`)}
+                  accessibilityRole="button"
+                  accessibilityLabel={`Call ${pledge.volunteer?.full_name || 'volunteer'}`}
+                  style={{ flexDirection: 'row', alignItems: 'center', gap: Spacing.sm, marginBottom: Spacing.md }}
+                >
+                  <Phone size={14} color={Colors.primary} strokeWidth={2} />
+                  <Text selectable style={[Typography.body, { color: Colors.primary, fontWeight: '500' }]}>
+                    {phone}
+                  </Text>
+                </TouchableOpacity>
+              ) : (
+                <Text style={[Typography.meta, { color: Colors.textTertiary, marginBottom: Spacing.md }]}>
+                  No phone number on their profile
+                </Text>
+              )}
 
               <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingTop: Spacing.md, borderTopWidth: 1, borderTopColor: Colors.border }}>
                 <Text
@@ -451,6 +493,12 @@ export default function SponsorshipItemDetailScreen() {
                 </View>
               )}
 
+              {markedNotReceived && (
+                <Text style={[Typography.meta, { color: Colors.textSecondary, marginTop: Spacing.md }]}>
+                  {`You marked this not received on ${new Date(pledge.not_received_at!).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}. We've asked them to send it again.`}
+                </Text>
+              )}
+
               {(pledge.status === 'transfer_claimed' || pledge.status === 'pledged') && (
                 <View style={{ flexDirection: 'row', gap: Spacing.sm, marginTop: Spacing.md }}>
                   <View style={{ flex: 1 }}>
@@ -462,15 +510,18 @@ export default function SponsorshipItemDetailScreen() {
                       disabled={actionLoadingId === pledge.id}
                     />
                   </View>
-                  <View style={{ flex: 1 }}>
-                    <Button
-                      label="Cancel pledge"
-                      onPress={() => cancelPledge(pledge.id, pledge.status)}
-                      variant="danger"
-                      size="sm"
-                      disabled={actionLoadingId === pledge.id}
-                    />
-                  </View>
+                  {/* Only once they say they've sent it: "not received" sends it back to them. */}
+                  {pledge.status === 'transfer_claimed' && (
+                    <View style={{ flex: 1 }}>
+                      <Button
+                        label="Not received"
+                        onPress={() => markNotReceived(pledge)}
+                        variant="ghost"
+                        size="sm"
+                        disabled={actionLoadingId === pledge.id}
+                      />
+                    </View>
+                  )}
                 </View>
               )}
             </Card>
@@ -483,7 +534,7 @@ export default function SponsorshipItemDetailScreen() {
         {item.status === 'closed' && (
           <Button
             label="Reopen item"
-            onPress={() => setItemStatus(progress.quantity_remaining <= 0 ? 'fully_pledged' : 'open')}
+            onPress={() => setItemStatus(progress.amount_remaining <= 0 ? 'fully_pledged' : 'open')}
             variant="ghost"
           />
         )}

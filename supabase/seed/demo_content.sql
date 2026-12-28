@@ -206,8 +206,10 @@ BEGIN
 
   -- A received pledge, so "raised" isn't £0 on the Donate screen.
   -- (The database sets the amount and reference itself.)
+  -- £150 = 60 meals at £2.50 (since 038 the amount is what counts; the
+  -- database works out the 60 meals from it).
   INSERT INTO public.pledges (item_id, volunteer_id, quantity, amount)
-  VALUES (v_meals_item, v_volunteer, 60, 1)
+  VALUES (v_meals_item, v_volunteer, 60, 150.00)
   RETURNING id INTO v_pledge;
 
   -- Only the charity may mark a pledge received, so act as the charity for

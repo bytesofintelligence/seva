@@ -20,3 +20,21 @@ export function computePledgeAmount(quantity: number, totalCost: number, quantit
   const cents = Math.max(1, Math.floor((quantity * totalCostCents) / quantityNeeded));
   return cents / 100;
 }
+
+/**
+ * Item counts can be fractional since pledges can be any amount (038):
+ * £10 toward £3 meals is 3.33 meals. Shown to one decimal, whole numbers
+ * without one: 3.3333 -> "3.3", 2 -> "2", 0.04 -> "0.1" (never "0" for a
+ * real pledge).
+ */
+export function formatQuantity(n: number): string {
+  if (!isFinite(n) || n <= 0) return '0';
+  const rounded = Math.round(n * 10) / 10;
+  if (rounded === 0) return '0.1';
+  return Number.isInteger(rounded) ? String(rounded) : rounded.toFixed(1);
+}
+
+/** Smallest pledge the database accepts: £1, or whatever is left if less. */
+export function minimumPledge(amountRemaining: number): number {
+  return Math.min(1, Math.max(0, amountRemaining));
+}

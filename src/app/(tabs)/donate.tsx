@@ -7,7 +7,8 @@ import { Check, Copy } from 'lucide-react-native';
 
 import { Card, Button, SkeletonCard } from '@/components/ui';
 import { Spacing, Colors, BorderRadius, Typography, Layout } from '@/constants/design-tokens';
-import { colorForCategory } from '@/constants/sponsorship-categories';
+import { labelForCategory } from '@/constants/sponsorship-categories';
+import { formatQuantity } from '@/lib/sponsorship-math';
 import { useAuth } from '@/context/auth-context';
 import { supabase } from '@/lib/supabase';
 import { haptics } from '@/lib/haptics';
@@ -31,6 +32,7 @@ interface BrowseItem {
   quantity_pledged: number;
   amount_pledged: number;
   quantity_remaining: number;
+  amount_remaining: number;
 }
 
 interface MyPledge {
@@ -40,6 +42,8 @@ interface MyPledge {
   reference: string;
   status: PledgeStatus;
   gift_aid: boolean;
+  /** The charity marked the transfer "not received" (037): ask to send again. */
+  not_received_at: string | null;
   item: { title: string; unit_label: string; charity_id: string } | null;
   charity_name: string;
 }
@@ -108,9 +112,11 @@ function DonateScreen() {
         category: it.category,
         period_start: it.period_start,
         period_end: it.period_end,
-        quantity_pledged: progress?.quantity_pledged ?? 0,
-        amount_pledged: progress?.amount_pledged ?? 0,
-        quantity_remaining: progress?.quantity_remaining ?? it.quantity_needed,
+        // Numbers from the progress view (038: item counts can be fractional).
+        quantity_pledged: Number(progress?.quantity_pledged ?? 0),
+        amount_pledged: Number(progress?.amount_pledged ?? 0),
+        quantity_remaining: Number(progress?.quantity_remaining ?? it.quantity_needed),
+        amount_remaining: Number(progress?.amount_remaining ?? it.total_cost),
       };
     });
 
@@ -124,18 +130,19 @@ function DonateScreen() {
 
     const { data, error: pledgesError } = await supabase
       .from('pledges')
-      .select('id, quantity, amount, reference, status, gift_aid, item:sponsorship_items(title, unit_label, charity_id, charities(name))')
+      .select('id, quantity, amount, reference, status, gift_aid, not_received_at, item:sponsorship_items(title, unit_label, charity_id, charities(name))')
       .eq('volunteer_id', session.user.id)
       .order('created_at', { ascending: false });
     if (pledgesError) throw pledgesError;
 
     const mapped: MyPledge[] = ((data as any) || []).map((p: any) => ({
       id: p.id,
-      quantity: p.quantity,
+      quantity: Number(p.quantity),
       amount: p.amount,
       reference: p.reference,
       status: p.status,
       gift_aid: p.gift_aid,
+      not_received_at: p.not_received_at ?? null,
       item: p.item ? { title: p.item.title, unit_label: p.item.unit_label, charity_id: p.item.charity_id } : null,
       charity_name: p.item?.charities?.name || 'Unknown charity',
     }));
@@ -231,6 +238,7 @@ function DonateScreen() {
       quantity_needed: item.quantity_needed,
       total_cost: item.total_cost,
       quantity_remaining: item.quantity_remaining,
+      amount_remaining: item.amount_remaining,
     });
     setShowPledgeModal(true);
   };
@@ -319,8 +327,10 @@ function DonateScreen() {
   const renderItemCard = (item: BrowseItem) => {
     const isFullyPledged = item.status !== 'open';
     const progressPct = item.quantity_needed > 0 ? Math.min(1, item.quantity_pledged / item.quantity_needed) : 0;
-    const barColor = Colors.category[colorForCategory(item.category)].text;
-    const catPair = Colors.category[colorForCategory(item.category)];
+    // One colour for every item (the old per-category colours meant nothing
+    // to volunteers); the category is written on the badge instead.
+    const barColor = Colors.primary;
+    const catPair = Colors.category.teal;
 
     return (
       <View key={item.id} style={{ marginBottom: Layout.cardGap }}>
@@ -335,7 +345,7 @@ function DonateScreen() {
               }}
             >
               <Text style={[Typography.badge, { color: catPair.text }]}>
-                {periodLabel(item.period_end)}
+                {`${labelForCategory(item.category)} · ${periodLabel(item.period_end)}`}
               </Text>
             </View>
             {isFullyPledged && (
@@ -370,7 +380,7 @@ function DonateScreen() {
           </View>
 
           <Text style={[Typography.meta, { color: Colors.textSecondary, marginBottom: Spacing.md }]}>
-            £{item.amount_pledged.toFixed(2)} raised · {item.quantity_remaining} {item.unit_label} still needed
+            £{item.amount_pledged.toFixed(2)} raised · {formatQuantity(item.quantity_remaining)} {item.unit_label} still needed
           </Text>
 
           {!isFullyPledged && (
@@ -399,7 +409,7 @@ function DonateScreen() {
             {pledge.item?.title || 'Sponsorship item'}
           </Text>
           <Text style={[Typography.meta, { color: Colors.textSecondary, marginBottom: Spacing.md }]}>
-            {pledge.charity_name} · {pledge.quantity} {pledge.item?.unit_label} · £{pledge.amount.toFixed(2)}
+            {pledge.charity_name} · {formatQuantity(pledge.quantity)} {pledge.item?.unit_label} · £{Number(pledge.amount).toFixed(2)}
           </Text>
 
           {isTerminalBad ? (
@@ -460,6 +470,24 @@ function DonateScreen() {
               <ReceivedTick />
               <Text style={[Typography.body, { color: Colors.primary, fontWeight: '500', flex: 1 }]}>
                 Thank you — this donation has been confirmed received.
+              </Text>
+            </View>
+          )}
+
+          {pledge.status === 'pledged' && pledge.not_received_at && (
+            <View
+              style={{
+                backgroundColor: Colors.category.amber.bg,
+                borderRadius: BorderRadius.md,
+                padding: Spacing.md,
+                marginBottom: Spacing.md,
+              }}
+            >
+              <Text style={[Typography.body, { color: Colors.category.amber.text, fontWeight: '600', marginBottom: 2 }]}>
+                {`${pledge.charity_name} hasn't received your transfer yet`}
+              </Text>
+              <Text style={[Typography.meta, { color: Colors.textPrimary }]}>
+                {"Please check the bank details and reference below and send it again if it didn't go through, then tap \"I've made the transfer\". If you're sure it was sent, contact the charity."}
               </Text>
             </View>
           )}

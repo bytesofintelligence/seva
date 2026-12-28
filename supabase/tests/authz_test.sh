@@ -146,8 +146,9 @@ as $CARA authenticated "insert into charity_bank_details (charity_id, bank_accou
 as $EVE authenticated "select bank_sort_code from charity_bank_details;" ZERO "volunteer reads raw bank details table"
 as $EVE authenticated "select * from get_bank_details('$CHARITY');" DENY "volunteer without a pledge calls get_bank_details"
 as $CARA authenticated "insert into sponsorship_items (id, charity_id, title, quantity_needed, total_cost, period_start, period_end) values ('$ITEM','$CHARITY','Samosas',10,30.00,current_date,current_date+7) returning id;" ALLOW "coordinator posts an item"
-as $EVE authenticated "insert into pledges (item_id, volunteer_id, quantity, amount, status) values ('$ITEM','$EVE',5,0.01,'received') returning id;" ALLOW "volunteer pledges with a forged amount and status"
-as $EVE authenticated "select 1 from pledges where item_id='$ITEM' and amount=15.00 and status='pledged';" ALLOW "...amount recomputed and status forced to pledged"
+as $EVE authenticated "insert into pledges (item_id, volunteer_id, quantity, amount, status) values ('$ITEM','$EVE',5,0.01,'received') returning id;" DENY  "volunteer pledges 1p (below the £1 minimum)"
+as $EVE authenticated "insert into pledges (item_id, volunteer_id, quantity, amount, status) values ('$ITEM','$EVE',9,15.00,'received') returning id;" ALLOW "volunteer pledges £15 claiming 9 items and 'received'"
+as $EVE authenticated "select 1 from pledges where item_id='$ITEM' and amount=15.00 and quantity=5 and status='pledged';" ALLOW "...item share recomputed from the money, status forced to pledged"
 as $EVE authenticated "select * from get_bank_details('$CHARITY');" ALLOW "pledger reads bank details via RPC"
 as $CARA authenticated "update sponsorship_items set total_cost=1 where id='$ITEM' returning id;" DENY "coordinator changes cost under a live pledge"
 as $CARA authenticated "update sponsorship_items set quantity_needed=5 where id='$ITEM' returning id;" DENY "coordinator changes quantity under a live pledge"
@@ -161,6 +162,59 @@ as $EVE authenticated "select title from sponsorship_items where id='$ITEM';" AL
 "${PSQL[@]}" -c "set session_replication_role = replica; update pledges set status='expired' where item_id='$ITEM';" >/dev/null
 as $EVE authenticated "update pledges set status='received' where item_id='$ITEM' returning id;" DENY "volunteer marks own expired pledge received"
 as $CARA authenticated "update pledges set status='received' where item_id='$ITEM' returning id;" ALLOW "coordinator confirms a late (expired) pledge"
+
+echo
+echo "== N. 037: transfer not received =="
+ITEM2=eeeeeeee-eeee-eeee-eeee-000000000037
+mine2="item_id='$ITEM2' and volunteer_id='$EVE'"
+as $CARA authenticated "insert into sponsorship_items (id, charity_id, title, quantity_needed, total_cost, period_start, period_end) values ('$ITEM2','$CHARITY','Rice',10,20.00,current_date,current_date+7) returning id;" ALLOW "coordinator posts a second item"
+as $EVE  authenticated "insert into pledges (item_id, volunteer_id, quantity, amount) values ('$ITEM2','$EVE',5,10.00) returning id;" ALLOW "volunteer pledges"
+as $CARA authenticated "update pledges set status='pledged' where $mine2 and status='pledged' returning id;" ALLOW "no-op status write is fine"
+as $EVE  authenticated "update pledges set status='transfer_claimed' where $mine2 returning id;" ALLOW "volunteer says they've sent it"
+as $EVE  authenticated "update pledges set status='pledged' where $mine2 returning id;" DENY  "volunteer can't mark their own transfer not received"
+as $CARA authenticated "update pledges set status='pledged' where $mine2 returning id;" ALLOW "coordinator marks it not received"
+as $EVE  authenticated "select 1 from pledges where $mine2 and status='pledged' and not_received_at is not null and claimed_at is null;" ALLOW "...back to pledged, flagged for the volunteer"
+as $EVE  authenticated "update pledges set not_received_at=null where $mine2 returning id;" ALLOW "volunteer tries to clear the flag..."
+as $EVE  authenticated "select 1 from pledges where $mine2 and not_received_at is not null;" ALLOW "...but only the database sets it"
+# An old pledge marked not received must not expire straight away.
+"${PSQL[@]}" -c "set session_replication_role = replica; update pledges set created_at=now()-interval '5 days' where $mine2;" >/dev/null
+as $EVE  authenticated "select expire_stale_pledges() is null;" ALLOW "expiry runs"
+as $EVE  authenticated "select 1 from pledges where $mine2 and status='pledged';" ALLOW "...an old pledge marked not received gets a fresh 48 hours"
+as $EVE  authenticated "update pledges set status='transfer_claimed' where $mine2 returning id;" ALLOW "volunteer sends it again"
+as $CARA authenticated "update pledges set status='received' where $mine2 returning id;" ALLOW "coordinator confirms it arrived"
+# ...and after 48 hours unpaid it does expire.
+as $EVE  authenticated "insert into pledges (item_id, volunteer_id, quantity, amount) values ('$ITEM2','$VERA',1,2.00) returning id;" DENY "volunteer can't pledge for someone else"
+as $EVE  authenticated "insert into pledges (item_id, volunteer_id, quantity, amount) values ('$ITEM2','$EVE',1,2.00) returning id;" ALLOW "volunteer makes a second, small pledge"
+"${PSQL[@]}" -c "set session_replication_role = replica; update pledges set created_at=now()-interval '6 days', not_received_at=now()-interval '3 days' where item_id='$ITEM2' and quantity=1;" >/dev/null
+as $EVE  authenticated "select expire_stale_pledges() is null;" ALLOW "expiry runs again"
+as $EVE  authenticated "select 1 from pledges where item_id='$ITEM2' and quantity=1 and status='expired';" ALLOW "...an unpaid pledge still expires 48h after being marked not received"
+
+echo
+echo "== O. 038: pledge any amount =="
+ITEM3=eeeeeeee-eeee-eeee-eeee-000000000038
+ITEM4=eeeeeeee-eeee-eeee-eeee-000000000039
+prog3="select amount_remaining || '/' || quantity_pledged || '/' || quantity_remaining from sponsorship_item_progress where item_id='$ITEM3';"
+as $CARA authenticated "insert into sponsorship_items (id, charity_id, title, quantity_needed, total_cost, period_start, period_end) values ('$ITEM3','$CHARITY','Meals',3,10.00,current_date,current_date+7) returning id;" ALLOW "coordinator posts 3 meals for £10"
+as $EVE  authenticated "insert into pledges (item_id, volunteer_id, quantity, amount) values ('$ITEM3','$EVE',1,5.00) returning id;" ALLOW "volunteer gives £5 (one and a half meals)"
+as $EVE  authenticated "select 1 from pledges where item_id='$ITEM3' and quantity=1.5000;" ALLOW "...stored as 1.5 meals"
+as $EVE  authenticated "select 1 from sponsorship_item_progress where item_id='$ITEM3' and amount_remaining=5.00 and quantity_remaining=1.50;" ALLOW "...£5 / 1.5 meals still needed"
+as $EVE  authenticated "insert into pledges (item_id, volunteer_id, quantity, amount) values ('$ITEM3','$EVE',1,5.01) returning id;" DENY  "giving more than is left (£5.01 of £5)"
+as $EVE  authenticated "insert into pledges (item_id, volunteer_id, quantity, amount) values ('$ITEM3','$EVE',1,0.50) returning id;" DENY  "giving under £1 when more than £1 is left"
+as $EVE  authenticated "insert into pledges (item_id, volunteer_id, quantity, amount) values ('$ITEM3','$EVE',1,4.50) returning id;" ALLOW "volunteer gives £4.50"
+as $EVE  authenticated "insert into pledges (item_id, volunteer_id, quantity, amount) values ('$ITEM3','$EVE',1,0.50) returning id;" ALLOW "...the last 50p can be given even though it's under £1"
+as $EVE  authenticated "select 1 from sponsorship_items where id='$ITEM3' and status='fully_pledged';" ALLOW "item is fully pledged once the money is covered"
+as $EVE  authenticated "insert into pledges (item_id, volunteer_id, quantity, amount) values ('$ITEM3','$EVE',1,1.00) returning id;" DENY  "nothing more once it's covered"
+as $EVE  authenticated "update pledges set status='cancelled' where item_id='$ITEM3' and amount=0.50 returning id;" ALLOW "volunteer cancels the 50p pledge"
+as $EVE  authenticated "select 1 from sponsorship_items where id='$ITEM3' and status='open';" ALLOW "...item reopens"
+as $CARA authenticated "select mark_item_fulfilled('$ITEM3');" DENY  "can't mark fulfilled while money is outstanding"
+as $CARA authenticated "update pledges set status='received' where item_id='$ITEM3' and status='pledged' returning id;" ALLOW "coordinator confirms both pledges"
+as $CARA authenticated "select mark_item_fulfilled('$ITEM3');" DENY  "can't mark fulfilled with £0.50 never pledged"
+as $CARA authenticated "insert into sponsorship_items (id, charity_id, title, quantity_needed, total_cost, period_start, period_end) values ('$ITEM4','$CHARITY','Blankets',4,20.00,current_date,current_date+7) returning id;" ALLOW "coordinator posts 4 blankets for £20"
+as $EVE  authenticated "insert into pledges (item_id, volunteer_id, quantity) values ('$ITEM4','$EVE',2) returning id;" ALLOW "older app: pledge by whole items only"
+as $EVE  authenticated "select 1 from pledges where item_id='$ITEM4' and amount=10.00 and quantity=2;" ALLOW "...gets that share of the money"
+as $EVE  authenticated "insert into pledges (item_id, volunteer_id, quantity, amount) values ('$ITEM4','$EVE',2,10.00) returning id;" ALLOW "the rest is pledged"
+as $CARA authenticated "update pledges set status='received' where item_id='$ITEM4' returning id;" ALLOW "coordinator confirms them"
+as $CARA authenticated "select mark_item_fulfilled('$ITEM4') is null;" ALLOW "...and marks the item fulfilled"
 
 echo
 echo "$pass passed, $fail failed"
