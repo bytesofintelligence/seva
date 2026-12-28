@@ -7,6 +7,7 @@ import { AvatarDisplay } from "@/components/AvatarDisplay";
 import { Button, Card, Input, Screen, Tag } from "@/components/ui";
 import { DateSelectionSheet } from "@/components/DateSelectionSheet";
 import { RequirementIconsRow } from "@/components/Requirements";
+import { DeliveryMode, DeliverySummary, isDeliveryType } from "@/components/DeliveryDetails";
 import { Colors, Spacing, Typography, BorderRadius, Layout } from "@/constants/design-tokens";
 import { useAuth } from "@/context/auth-context";
 import { supabase } from "@/lib/supabase";
@@ -26,6 +27,10 @@ interface Opportunity {
   series_id: string | null;
   requirements: string[] | null;
   custom_tags: string[] | null;
+  delivery_mode: DeliveryMode | null;
+  pickup_location: string | null;
+  dropoff_location: string | null;
+  duration_minutes: number | null;
   charities: {
     name: string;
     avatar_url: string | null;
@@ -139,6 +144,10 @@ function HomeScreen() {
           series_id,
           requirements,
           custom_tags,
+          delivery_mode,
+          pickup_location,
+          dropoff_location,
+          duration_minutes,
           charities(name, avatar_url)
         `,
         )
@@ -422,6 +431,13 @@ function HomeScreen() {
               <Text style={[Typography.meta, { color: Colors.textSecondary }]}>
                 {item.series_id ? `Next: ${formatNextOccurrenceLabel(item.starts_at)}` : `${date} at ${time}`}
               </Text>
+            </View>
+          )}
+
+          {/* Delivery: route or area, one line */}
+          {isDeliveryType(item.type) && (
+            <View style={{ marginBottom: Spacing.md, marginTop: -Spacing.xs }}>
+              <DeliverySummary info={item} area={item.location} />
             </View>
           )}
 

@@ -13,6 +13,7 @@ import { startOfTodayIso } from '@/lib/dates';
 import { PostOpportunityModal } from '@/components/PostOpportunityModal';
 import { FeaturedEventPanel } from '@/components/FeaturedEventPanel';
 import { RequirementIconsRow } from '@/components/Requirements';
+import { DeliveryMode, DeliverySummary, isDeliveryType } from '@/components/DeliveryDetails';
 import { OpportunityActionSheet } from '@/components/OpportunityActionSheet';
 import { SeriesActionSheet } from '@/components/SeriesActionSheet';
 import DateTimePicker from '@react-native-community/datetimepicker';
@@ -39,6 +40,10 @@ interface Opportunity {
   series_id: string | null;
   requirements?: string[] | null;
   custom_tags?: string[] | null;
+  delivery_mode?: DeliveryMode | null;
+  pickup_location?: string | null;
+  dropoff_location?: string | null;
+  duration_minutes?: number | null;
   _applicationCount?: number;
 }
 
@@ -275,7 +280,7 @@ function CharityDashboardScreen() {
       // 12-week series would render 12 near-identical event cards.
       const { data: oppsData, error: oppsError } = await supabase
         .from('opportunities')
-        .select('id, title, status, type, location, created_at, starts_at, occurrence_date, series_id, requirements, custom_tags')
+        .select('id, title, status, type, location, created_at, starts_at, occurrence_date, series_id, requirements, custom_tags, delivery_mode, pickup_location, dropoff_location, duration_minutes')
         .eq('charity_id', charityData.id)
         .is('series_id', null)
         .order('created_at', { ascending: false });
@@ -616,6 +621,12 @@ function CharityDashboardScreen() {
               <Text style={[Typography.meta, { color: Colors.textSecondary }]}>
                 📍 {item.location}
               </Text>
+
+              {isDeliveryType(item.type) && (
+                <View style={{ marginTop: Spacing.xs }}>
+                  <DeliverySummary info={item} area={item.location} />
+                </View>
+              )}
 
               {((item.requirements?.length ?? 0) > 0 || (item.custom_tags?.length ?? 0) > 0) && (
                 <View style={{ marginTop: Spacing.sm }}>

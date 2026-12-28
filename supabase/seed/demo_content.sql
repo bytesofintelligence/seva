@@ -219,7 +219,11 @@ BEGIN
   -- ---- "What does this need?" tags and volunteer skills (migration 034) ---
   UPDATE public.opportunities SET requirements = '{on_feet,outdoors,good_for_families,packed_lunch}'
   WHERE charity_id = v_charity AND title = 'Community Food Drive';
-  UPDATE public.opportunities SET requirements = '{own_car,heavy_lifting,age_18}', custom_tags = '{Bring gloves}'
+  UPDATE public.opportunities SET requirements = '{own_car,heavy_lifting,age_18}', custom_tags = '{Bring gloves}',
+    -- Delivery details (migration 035): pick up here, deliver there
+    delivery_mode = 'route',
+    pickup_location = 'Community Hall, Wembley, London',
+    dropoff_location = 'Harrow on the Hill, London'
   WHERE charity_id = v_charity AND title = 'Food Parcel Delivery Round';
   UPDATE public.opportunities SET requirements = '{dbs,speaks_gujarati}'
   WHERE charity_id = v_charity AND title = 'Phone Befriending';

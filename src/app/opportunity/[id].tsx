@@ -13,6 +13,7 @@ import { InstagramFeed } from '@/components/InstagramFeed';
 import { ReportLink } from '@/components/ReportLink';
 import { VerifiedBadge } from '@/components/VerifiedBadge';
 import { WhatToKnow } from '@/components/Requirements';
+import { DeliveryDetailsCard, DeliveryMode, isDeliveryType } from '@/components/DeliveryDetails';
 import { useAuth } from '@/context/auth-context';
 import { supabase } from '@/lib/supabase';
 import { ACTIVE_STATUSES } from '@/types/status';
@@ -31,6 +32,10 @@ interface Opportunity {
   max_volunteers: number | null;
   requirements: string[] | null;
   custom_tags: string[] | null;
+  delivery_mode: DeliveryMode | null;
+  pickup_location: string | null;
+  dropoff_location: string | null;
+  duration_minutes: number | null;
   charities: {
     id: string;
     name: string;
@@ -133,6 +138,10 @@ export default function OpportunityDetailScreen() {
           max_volunteers,
           requirements,
           custom_tags,
+          delivery_mode,
+          pickup_location,
+          dropoff_location,
+          duration_minutes,
           charities(
             id,
             name,
@@ -517,6 +526,11 @@ export default function OpportunityDetailScreen() {
               )}
             </Card>
           </View>
+
+          {/* Delivery: pick up & drop off with map links, or the area */}
+          {isDeliveryType(opportunity.type) && (
+            <DeliveryDetailsCard info={opportunity} area={opportunity.location} />
+          )}
 
           {/* What to know: requirements and custom tags */}
           <WhatToKnow requirements={opportunity.requirements} customTags={opportunity.custom_tags} />

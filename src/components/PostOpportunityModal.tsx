@@ -19,6 +19,13 @@ import { supabase } from '@/lib/supabase';
 import { haptics } from '@/lib/haptics';
 import { clearOtherFlagships } from '@/lib/flagship';
 import { RequirementsPicker } from '@/components/Requirements';
+import {
+  DeliveryDetailsFields,
+  DeliveryMode,
+  confirmDeliveryDetails,
+  deliveryFields,
+  isDeliveryType,
+} from '@/components/DeliveryDetails';
 import { MAX_CUSTOM_TAGS } from '@/constants/requirements';
 
 interface PostOpportunityModalProps {
@@ -66,6 +73,10 @@ export function PostOpportunityModal({
   const [featured, setFeatured] = useState(false);
   const [requirements, setRequirements] = useState<string[]>([]);
   const [customTags, setCustomTags] = useState<string[]>([]);
+  const [deliveryMode, setDeliveryMode] = useState<DeliveryMode | null>(null);
+  const [pickup, setPickup] = useState('');
+  const [dropoff, setDropoff] = useState('');
+  const [deliveryHours, setDeliveryHours] = useState('');
   const [signupMode, setSignupMode] = useState<'review' | 'auto_confirm'>('review');
   const [maxVolunteers, setMaxVolunteers] = useState('');
   const [requiresAdditionalInfo, setRequiresAdditionalInfo] = useState(false);
@@ -143,6 +154,7 @@ export function PostOpportunityModal({
       additional_info_prompt: requiresAdditionalInfo ? additionalInfoPrompt.trim() || null : null,
       requirements,
       custom_tags: customTags,
+      ...deliveryFields(isDeliveryType(type), deliveryMode, pickup, dropoff, deliveryHours),
     });
 
     if (insertError) {
@@ -168,6 +180,7 @@ export function PostOpportunityModal({
       featured,
       requirements,
       custom_tags: customTags,
+      ...deliveryFields(isDeliveryType(type), deliveryMode, pickup, dropoff, deliveryHours),
     };
 
     const exceptionDateStrings = exceptionDates.map(toLocalDateString);
@@ -293,6 +306,10 @@ export function PostOpportunityModal({
       }
     }
 
+    if (!(await confirmDeliveryDetails(isDeliveryType(type), deliveryFields(isDeliveryType(type), deliveryMode, pickup, dropoff, deliveryHours)))) {
+      return;
+    }
+
     setLoading(true);
     setError(null);
 
@@ -332,6 +349,10 @@ export function PostOpportunityModal({
     setFeatured(false);
     setRequirements([]);
     setCustomTags([]);
+    setDeliveryMode(null);
+    setPickup('');
+    setDropoff('');
+    setDeliveryHours('');
     setSignupMode('review');
     setMaxVolunteers('');
     setRequiresAdditionalInfo(false);
@@ -540,12 +561,27 @@ export function PostOpportunityModal({
 
               {/* Location */}
               <Input
-                label="Location *"
-                placeholder="Where will the work take place?"
+                label={isDeliveryType(type) ? 'Area *' : 'Location *'}
+                placeholder={isDeliveryType(type) ? 'e.g. Harrow, Wembley' : 'Where will the work take place?'}
                 value={location}
                 onChangeText={setLocation}
                 editable={!loading}
               />
+
+              {/* Delivery: pick up & drop off, or an area for a while */}
+              {isDeliveryType(type) && (
+                <DeliveryDetailsFields
+                  mode={deliveryMode}
+                  onChangeMode={setDeliveryMode}
+                  pickup={pickup}
+                  onChangePickup={setPickup}
+                  dropoff={dropoff}
+                  onChangeDropoff={setDropoff}
+                  hours={deliveryHours}
+                  onChangeHours={setDeliveryHours}
+                  disabled={loading}
+                />
+              )}
 
               {/* Date (hidden when repeating; recurrence fields below replace it) */}
               {!repeatEvent && (

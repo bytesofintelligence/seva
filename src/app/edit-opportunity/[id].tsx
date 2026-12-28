@@ -18,6 +18,14 @@ import { supabase } from '@/lib/supabase';
 import { haptics } from '@/lib/haptics';
 import { clearOtherFlagships } from '@/lib/flagship';
 import { RequirementsPicker } from '@/components/Requirements';
+import {
+  DeliveryDetailsFields,
+  DeliveryMode,
+  confirmDeliveryDetails,
+  deliveryFields,
+  isDeliveryType,
+  minutesToHoursText,
+} from '@/components/DeliveryDetails';
 import { MAX_CUSTOM_TAGS } from '@/constants/requirements';
 import { withRoleGuard } from '@/components/auth/RoleGate';
 
@@ -41,6 +49,10 @@ function EditOpportunityScreen() {
   const [featured, setFeatured] = useState(false);
   const [requirements, setRequirements] = useState<string[]>([]);
   const [customTags, setCustomTags] = useState<string[]>([]);
+  const [deliveryMode, setDeliveryMode] = useState<DeliveryMode | null>(null);
+  const [pickup, setPickup] = useState('');
+  const [dropoff, setDropoff] = useState('');
+  const [deliveryHours, setDeliveryHours] = useState('');
   const [signupMode, setSignupMode] = useState<'review' | 'auto_confirm'>('review');
   const [showDatePicker, setShowDatePicker] = useState(false);
   const [showTimePicker, setShowTimePicker] = useState(false);
@@ -75,6 +87,10 @@ function EditOpportunityScreen() {
       setFeatured(!!data.featured);
       setRequirements(data.requirements ?? []);
       setCustomTags(data.custom_tags ?? []);
+      setDeliveryMode(data.delivery_mode ?? null);
+      setPickup(data.pickup_location ?? '');
+      setDropoff(data.dropoff_location ?? '');
+      setDeliveryHours(minutesToHoursText(data.duration_minutes));
       setSignupMode(data.signup_mode || 'review');
       setCharityId(data.charity_id);
       setOriginalStatus(data.status);
@@ -130,6 +146,7 @@ function EditOpportunityScreen() {
       featured,
       requirements,
       custom_tags: customTags,
+      ...deliveryFields(isDeliveryType(type), deliveryMode, pickup, dropoff, deliveryHours),
       signup_mode: signupMode,
       starts_at: startsAt ? startsAt.toISOString() : null,
     };
@@ -183,6 +200,7 @@ function EditOpportunityScreen() {
       setError(validationError);
       return;
     }
+    if (!(await confirmDeliveryDetails(isDeliveryType(type), buildFields()))) return;
     if (!startsAt) {
       setError('Pick a date and time before publishing');
       return;
@@ -218,6 +236,7 @@ function EditOpportunityScreen() {
       setError(validationError);
       return;
     }
+    if (!(await confirmDeliveryDetails(isDeliveryType(type), buildFields()))) return;
     if (!startsAt) {
       setError('Pick a date and time');
       return;
@@ -359,7 +378,27 @@ function EditOpportunityScreen() {
           </View>
         </View>
 
-        <Input label="Location *" placeholder="Where will the work take place?" value={location} onChangeText={setLocation} editable={!saving} />
+        <Input
+          label={isDeliveryType(type) ? 'Area *' : 'Location *'}
+          placeholder={isDeliveryType(type) ? 'e.g. Harrow, Wembley' : 'Where will the work take place?'}
+          value={location}
+          onChangeText={setLocation}
+          editable={!saving}
+        />
+
+        {isDeliveryType(type) && (
+          <DeliveryDetailsFields
+            mode={deliveryMode}
+            onChangeMode={setDeliveryMode}
+            pickup={pickup}
+            onChangePickup={setPickup}
+            dropoff={dropoff}
+            onChangeDropoff={setDropoff}
+            hours={deliveryHours}
+            onChangeHours={setDeliveryHours}
+            disabled={saving}
+          />
+        )}
 
         <View>
           <ThemedText style={{ color: Colors.textPrimary, fontSize: 14, fontWeight: '600', marginBottom: Spacing.md }}>

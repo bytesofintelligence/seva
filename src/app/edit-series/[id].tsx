@@ -18,6 +18,14 @@ import { supabase } from '@/lib/supabase';
 import { haptics } from '@/lib/haptics';
 import { clearOtherFlagships } from '@/lib/flagship';
 import { RequirementsPicker } from '@/components/Requirements';
+import {
+  DeliveryDetailsFields,
+  DeliveryMode,
+  confirmDeliveryDetails,
+  deliveryFields,
+  isDeliveryType,
+  minutesToHoursText,
+} from '@/components/DeliveryDetails';
 import { MAX_CUSTOM_TAGS } from '@/constants/requirements';
 import { withRoleGuard } from '@/components/auth/RoleGate';
 
@@ -34,6 +42,10 @@ interface SeriesTemplate {
   featured: boolean;
   requirements?: string[];
   custom_tags?: string[];
+  delivery_mode?: DeliveryMode | null;
+  pickup_location?: string | null;
+  dropoff_location?: string | null;
+  duration_minutes?: number | null;
 }
 
 function EditSeriesTemplateScreen() {
@@ -58,6 +70,10 @@ function EditSeriesTemplateScreen() {
   const [featured, setFeatured] = useState(false);
   const [requirements, setRequirements] = useState<string[]>([]);
   const [customTags, setCustomTags] = useState<string[]>([]);
+  const [deliveryMode, setDeliveryMode] = useState<DeliveryMode | null>(null);
+  const [pickup, setPickup] = useState('');
+  const [dropoff, setDropoff] = useState('');
+  const [deliveryHours, setDeliveryHours] = useState('');
   const [signupMode, setSignupMode] = useState<'review' | 'auto_confirm'>('review');
 
   useEffect(() => {
@@ -88,6 +104,10 @@ function EditSeriesTemplateScreen() {
       setFeatured(!!template.featured);
       setRequirements(template.requirements ?? []);
       setCustomTags(template.custom_tags ?? []);
+      setDeliveryMode(template.delivery_mode ?? null);
+      setPickup(template.pickup_location ?? '');
+      setDropoff(template.dropoff_location ?? '');
+      setDeliveryHours(minutesToHoursText(template.duration_minutes));
       setSignupMode(template.signup_mode || 'review');
 
       const { data: nextOcc } = await supabase
@@ -122,6 +142,7 @@ function EditSeriesTemplateScreen() {
       featured,
       requirements,
       custom_tags: customTags,
+      ...deliveryFields(isDeliveryType(type), deliveryMode, pickup, dropoff, deliveryHours),
     };
   };
 
@@ -162,12 +183,13 @@ function EditSeriesTemplateScreen() {
     if (updateError) throw updateError;
   };
 
-  const handleSave = () => {
+  const handleSave = async () => {
     const validationError = validate();
     if (validationError) {
       setError(validationError);
       return;
     }
+    if (!(await confirmDeliveryDetails(isDeliveryType(type), buildFields()))) return;
     setError(null);
 
     Alert.alert(
@@ -308,7 +330,21 @@ function EditSeriesTemplateScreen() {
           </View>
         </View>
 
-        <Input label="Location *" value={location} onChangeText={setLocation} editable={!saving} />
+        <Input label={isDeliveryType(type) ? 'Area *' : 'Location *'} value={location} onChangeText={setLocation} editable={!saving} />
+
+        {isDeliveryType(type) && (
+          <DeliveryDetailsFields
+            mode={deliveryMode}
+            onChangeMode={setDeliveryMode}
+            pickup={pickup}
+            onChangePickup={setPickup}
+            dropoff={dropoff}
+            onChangeDropoff={setDropoff}
+            hours={deliveryHours}
+            onChangeHours={setDeliveryHours}
+            disabled={saving}
+          />
+        )}
         <Input label="Volunteers Needed *" value={volunteersNeeded} onChangeText={setVolunteersNeeded} keyboardType="number-pad" editable={!saving} />
         <Input label="Max Volunteers (Hard Cap) - Optional" value={maxVolunteers} onChangeText={setMaxVolunteers} keyboardType="number-pad" editable={!saving} />
 

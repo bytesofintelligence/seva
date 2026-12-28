@@ -246,6 +246,18 @@ as $CARA authenticated "select generate_series_occurrences('$SERIES', current_da
 is "select distinct array_to_string(requirements,',') || '|' || array_to_string(custom_tags,',') from opportunities where series_id='$SERIES';" "van,age_18|Speaks Tamil" "...every generated week carries the tags"
 
 echo
+echo "== Y. 035: delivery details =="
+SERIES2=dddddddd-0000-4000-8000-000000000035
+as $CARA authenticated "update opportunities set delivery_mode='route', pickup_location='Community Hall, HA1 2AB', dropoff_location='Care Home, HA3 5JR' where id='$O_AUTO' returning id;" ALLOW "coordinator adds pick up and drop off"
+as $CARA authenticated "update opportunities set delivery_mode='teleport' where id='$O_AUTO' returning id;" DENY  "unknown delivery mode"
+as $CARA authenticated "update opportunities set duration_minutes=0 where id='$O_AUTO' returning id;"       DENY  "zero-minute duration"
+"${P[@]}" -q -c "insert into opportunity_series (id, charity_id, title, recurrence_type, recurrence_day_of_week, template)
+  values ('$SERIES2','$CHARITY','Area round','weekly',3,
+  '{\"title\":\"Area round\",\"location\":\"Harrow\",\"type\":\"delivery\",\"target_volunteers\":3,\"signup_mode\":\"review\",\"delivery_mode\":\"area\",\"duration_minutes\":120}');" >/dev/null
+as $CARA authenticated "select generate_series_occurrences('$SERIES2', current_date, 2);" ALLOW "coordinator generates an area-delivery series"
+is "select distinct delivery_mode || '/' || duration_minutes from opportunities where series_id='$SERIES2';" "area/120" "...every week carries the delivery details"
+
+echo
 echo "== U. role and profile privacy re-check (025/027/028) =="
 as $V2 authenticated "insert into profiles (id, role, full_name) values ('$V2','volunteer','x') on conflict (id) do update set role='charity' returning id;" DENY "upsert trick: insert as volunteer, conflict-update to charity"
 as $V2 authenticated "select role from profiles where id='$V2' and role='volunteer';" ALLOW "...role is still volunteer"

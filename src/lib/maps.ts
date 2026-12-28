@@ -39,3 +39,17 @@ export const getStaticMapUrl = (
   const encodedLocation = encodeURIComponent(location);
   return `https://maps.googleapis.com/maps/api/staticmap?center=${encodedLocation}&zoom=14&size=${width}x${height}&markers=color:red%7C${encodedLocation}&key=${apiKey}`;
 };
+
+// Google Maps search link for an address (opens the app if installed).
+export const googleMapsSearchUrl = (place: string) =>
+  `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(place)}`;
+
+// Google Maps driving directions from one address to another.
+export const openDirections = (from: string, to: string) => {
+  const url = `https://www.google.com/maps/dir/?api=1&origin=${encodeURIComponent(from)}&destination=${encodeURIComponent(
+    to
+  )}&travelmode=driving`;
+  Linking.openURL(url).catch(() => {
+    console.error('Failed to open Google Maps directions');
+  });
+};
