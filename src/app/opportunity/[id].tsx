@@ -4,7 +4,7 @@ import { Pencil } from 'lucide-react-native';
 import { useLocalSearchParams, useRouter, useFocusEffect } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { Screen, Card, Button, Tag } from '@/components/ui';
+import { Screen, Card, Button, Tag, BackButton } from '@/components/ui';
 import { ThemedText } from '@/components/themed-text';
 import { Spacing, Colors, BorderRadius, Typography } from '@/constants/design-tokens';
 import { ApplicationModal } from '@/components/ApplicationModal';
@@ -12,6 +12,8 @@ import { LocationCard } from '@/components/LocationCard';
 import { InstagramFeed } from '@/components/InstagramFeed';
 import { ReportLink } from '@/components/ReportLink';
 import { VerifiedBadge } from '@/components/VerifiedBadge';
+import { AvatarDisplay } from '@/components/AvatarDisplay';
+import { PhotoGallery } from '@/components/OpportunityPhotos';
 import { WhatToKnow } from '@/components/Requirements';
 import { DeliveryDetailsCard, DeliveryMode, isDeliveryType } from '@/components/DeliveryDetails';
 import { useAuth } from '@/context/auth-context';
@@ -40,9 +42,11 @@ interface Opportunity {
   pickup_location: string | null;
   dropoff_location: string | null;
   duration_minutes: number | null;
+  photos: string[] | null;
   charities: {
     id: string;
     name: string;
+    avatar_url?: string | null;
     description: string | null;
     instagram_handle?: string | null;
     verified?: boolean | null;
@@ -124,7 +128,9 @@ export default function OpportunityDetailScreen() {
   const fetchOpportunity = async () => {
     if (!id) return;
 
-    setLoading(true);
+    // No spinner on reloads: the page keeps showing what it has (and
+    // its scroll position) and updates in place. The first load still
+    // shows the spinner, since `loading` starts true.
     setError(null);
     try {
       const { data, error: supabaseError } = await supabase
@@ -150,9 +156,11 @@ export default function OpportunityDetailScreen() {
           pickup_location,
           dropoff_location,
           duration_minutes,
+          photos,
           charities(
             id,
             name,
+            avatar_url,
             description,
             instagram_handle,
             verified,
@@ -216,7 +224,7 @@ export default function OpportunityDetailScreen() {
         day: 'numeric',
         year: 'numeric',
       };
-      return date.toLocaleDateString('en-US', options);
+      return date.toLocaleDateString('en-GB', options);
     } catch {
       return 'Date TBD';
     }
@@ -226,7 +234,7 @@ export default function OpportunityDetailScreen() {
     if (!dateString) return '';
     try {
       const date = new Date(dateString);
-      return date.toLocaleTimeString('en-US', {
+      return date.toLocaleTimeString('en-GB', {
         hour: '2-digit',
         minute: '2-digit',
       });
@@ -267,14 +275,7 @@ export default function OpportunityDetailScreen() {
     return (
       <SafeAreaView style={{ flex: 1, backgroundColor: Colors.cardBg }}>
         <View style={{ flex: 1, padding: Spacing.lg }}>
-          <TouchableOpacity
-            onPress={() => router.back()}
-            style={{ marginBottom: Spacing.lg }}
-          >
-            <ThemedText style={{ color: Colors.primary, fontSize: 16 }}>
-              ← Back
-            </ThemedText>
-          </TouchableOpacity>
+          <BackButton style={{ marginBottom: Spacing.lg }} />
 
           <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center' }}>
             <ThemedText
@@ -321,11 +322,7 @@ export default function OpportunityDetailScreen() {
             justifyContent: 'space-between',
           }}
         >
-          <TouchableOpacity onPress={() => router.back()}>
-            <ThemedText style={{ color: Colors.primary, fontSize: 16 }}>
-              ← Back
-            </ThemedText>
-          </TouchableOpacity>
+          <BackButton />
           <ThemedText
             type="h3"
             style={{
@@ -360,7 +357,8 @@ export default function OpportunityDetailScreen() {
             </ThemedText>
           </View>
 
-          {/* Charity Info Card */}
+          {/* Organised by: charity logo and name (tap for their page). The
+              full charity card is at the bottom, after the task itself. */}
           <TouchableOpacity
             onPress={() => {
               if (opportunity.charities?.id) {
@@ -368,42 +366,20 @@ export default function OpportunityDetailScreen() {
               }
             }}
             activeOpacity={0.7}
+            accessibilityRole="link"
+            style={{ flexDirection: 'row', alignItems: 'center', gap: Spacing.md, marginTop: -Spacing.md }}
           >
-            <Card shadow="md" padding="lg">
-              <ThemedText
-                style={{
-                  color: Colors.textSecondary,
-                  fontSize: 12,
-                  marginBottom: Spacing.sm,
-                }}
-              >
-                ORGANIZED BY
+            <AvatarDisplay
+              avatarUrl={opportunity.charities?.avatar_url}
+              fullName={opportunity.charities?.name}
+              size="sm"
+            />
+            <View style={{ flex: 1 }}>
+              <ThemedText style={{ color: Colors.textSecondary, fontSize: 12 }}>Organised by</ThemedText>
+              <ThemedText style={{ color: Colors.primary, fontSize: 16, fontWeight: '600' }} numberOfLines={1}>
+                {`${opportunity.charities?.name || 'Unknown Charity'} ›`}
               </ThemedText>
-              <ThemedText
-                type="h3"
-                style={{
-                  marginBottom: Spacing.sm,
-                  color: Colors.primary,
-                }}
-              >
-                {opportunity.charities?.name || 'Unknown Charity'} →
-              </ThemedText>
-              {opportunity.charities?.verified && (
-                <View style={{ marginBottom: Spacing.sm }}>
-                  <VerifiedBadge />
-                </View>
-              )}
-              {opportunity.charities?.description && (
-                <ThemedText
-                  style={{
-                    color: Colors.textSecondary,
-                    lineHeight: 20,
-                  }}
-                >
-                  {opportunity.charities.description}
-                </ThemedText>
-              )}
-            </Card>
+            </View>
           </TouchableOpacity>
 
           {/* Details Grid */}
@@ -483,7 +459,7 @@ export default function OpportunityDetailScreen() {
                         height: '100%',
                         width: `${availability.progress * 100}%`,
                         borderRadius: 4,
-                        backgroundColor: Colors.primary,
+                        backgroundColor: Colors.accent, // progress bars are marigold on the volunteer side
                       }}
                     />
                   </View>
@@ -531,6 +507,56 @@ export default function OpportunityDetailScreen() {
               {opportunity.description || 'No description available'}
             </ThemedText>
           </View>
+
+          {/* Photos: numbered, so the description can refer to "Photo 2" */}
+          <PhotoGallery photos={opportunity.photos} />
+
+          {/* About the charity (moved here from the top) */}
+          <TouchableOpacity
+            onPress={() => {
+              if (opportunity.charities?.id) {
+                router.push(`/charity/${opportunity.charities.id}`);
+              }
+            }}
+            activeOpacity={0.7}
+          >
+            <Card shadow="md" padding="lg">
+              <ThemedText
+                style={{
+                  color: Colors.textSecondary,
+                  fontSize: 12,
+                  marginBottom: Spacing.sm,
+                }}
+              >
+                ABOUT THE CHARITY
+              </ThemedText>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: Spacing.md, marginBottom: Spacing.sm }}>
+                <AvatarDisplay
+                  avatarUrl={opportunity.charities?.avatar_url}
+                  fullName={opportunity.charities?.name}
+                  size="sm"
+                />
+                <ThemedText type="h3" style={{ color: Colors.primary, flex: 1 }}>
+                  {`${opportunity.charities?.name || 'Unknown Charity'} →`}
+                </ThemedText>
+              </View>
+              {opportunity.charities?.verified && (
+                <View style={{ marginBottom: Spacing.sm }}>
+                  <VerifiedBadge />
+                </View>
+              )}
+              {opportunity.charities?.description && (
+                <ThemedText
+                  style={{
+                    color: Colors.textSecondary,
+                    lineHeight: 20,
+                  }}
+                >
+                  {opportunity.charities.description}
+                </ThemedText>
+              )}
+            </Card>
+          </TouchableOpacity>
 
           <ReportLink kind="opportunity" id={opportunity.id} name={opportunity.title} />
 

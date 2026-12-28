@@ -10,7 +10,7 @@ import { useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { useAuth } from '@/context/auth-context';
-import { Button, Input, PasswordInput, Card } from '@/components/ui';
+import { Button, Input, PasswordInput, Card, BackButton } from '@/components/ui';
 import { ThemedText } from '@/components/themed-text';
 import { Spacing, Colors, BorderRadius } from '@/constants/design-tokens';
 import { haptics } from '@/lib/haptics';
@@ -123,11 +123,7 @@ export default function SignupScreen() {
         >
           {/* Back Button */}
           <View>
-            <TouchableOpacity onPress={() => router.back()} style={{ marginBottom: Spacing.sm }}>
-              <ThemedText style={{ color: Colors.primary, fontSize: 14 }}>
-                ← Back
-              </ThemedText>
-            </TouchableOpacity>
+            <BackButton style={{ marginBottom: Spacing.sm }} />
 
             {/* Header */}
             <View style={{ marginBottom: Spacing.md, alignItems: 'center' }}>

@@ -1,9 +1,9 @@
 import { useState, useEffect, useCallback } from 'react';
 import { View, FlatList, TouchableOpacity, Text, TextInput, ActivityIndicator } from 'react-native';
 import { useRouter, useFocusEffect } from 'expo-router';
-import { Search, ArrowLeft, CheckCircle2 } from 'lucide-react-native';
+import { Search, CheckCircle2 } from 'lucide-react-native';
 
-import { Screen, Card, Button } from '@/components/ui';
+import { Screen, Card, Button, BackButton } from '@/components/ui';
 import { AvatarDisplay } from '@/components/AvatarDisplay';
 import { Spacing, Colors, BorderRadius, Typography, Layout } from '@/constants/design-tokens';
 import { supabase } from '@/lib/supabase';
@@ -37,7 +37,9 @@ function VolunteerDirectoryScreen() {
 
   const fetchVolunteers = async () => {
     try {
-      setLoading(true);
+      // No spinner on reloads: the page keeps showing what it has (and
+      // its scroll position) and updates in place. The first load still
+      // shows the spinner, since `loading` starts true.
       setError(null);
 
       const { data, error: fetchError } = await supabase
@@ -85,6 +87,7 @@ function VolunteerDirectoryScreen() {
             avatarUrl={item.avatar_url}
             fullName={item.full_name}
             size="md"
+            zoomable
           />
 
           {/* Info */}
@@ -161,9 +164,7 @@ function VolunteerDirectoryScreen() {
           gap: Spacing.md,
         }}
       >
-        <TouchableOpacity onPress={() => router.back()}>
-          <ArrowLeft size={24} color={Colors.textPrimary} strokeWidth={2} />
-        </TouchableOpacity>
+        <BackButton iconOnly />
         <Text style={[Typography.screenTitle, { color: Colors.textPrimary }]}>
           Volunteer Directory
         </Text>

@@ -1,8 +1,9 @@
 import { ReactNode } from 'react';
-import { KeyboardAvoidingView, Platform, ScrollView, TouchableOpacity, View } from 'react-native';
+import { KeyboardAvoidingView, Platform, ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { ThemedText } from '@/components/themed-text';
+import { BackButton } from '@/components/ui';
 import { Colors, Spacing } from '@/constants/design-tokens';
 
 interface AuthScreenShellProps {
@@ -23,15 +24,13 @@ export function AuthScreenShell({
   subtitle,
   children,
   onBack,
-  backLabel = '← Back',
+  backLabel = 'Back',
 }: AuthScreenShellProps) {
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: Colors.cardBg }}>
       <View style={{ paddingHorizontal: Spacing.lg, paddingVertical: Spacing.md, minHeight: 44 }}>
         {onBack ? (
-          <TouchableOpacity onPress={onBack} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
-            <ThemedText style={{ color: Colors.primary, fontSize: 16 }}>{backLabel}</ThemedText>
-          </TouchableOpacity>
+          <BackButton onPress={onBack} label={backLabel} />
         ) : null}
       </View>
 

@@ -1,7 +1,7 @@
 import { View, Text, ViewStyle, TextStyle } from 'react-native';
 import { Colors, BorderRadius, Typography } from '@/constants/design-tokens';
 
-type TagColor = 'teal' | 'coral' | 'blue' | 'purple' | 'amber';
+type TagColor = 'teal' | 'coral' | 'blue' | 'purple' | 'amber' | 'marigold';
 
 interface TagProps {
   label: string;
@@ -20,6 +20,8 @@ export function Tag({ label, color = 'teal', testID }: TagProps) {
     blue: Colors.category.blue,
     purple: Colors.category.purple,
     amber: Colors.category.amber,
+    // Solid brand marigold with dark text (marigold is too light for text on white).
+    marigold: { bg: Colors.accent, text: Colors.textPrimary },
   };
 
   const { bg, text } = colorMap[color];

@@ -6,9 +6,8 @@
 import { useState } from 'react';
 import { Modal, Pressable, ScrollView, Text, TouchableOpacity, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { X } from 'lucide-react-native';
 
-import { Button } from '@/components/ui';
+import { Button, CloseButton } from '@/components/ui';
 import { RequirementIcon } from '@/components/Requirements';
 import { BorderRadius, Colors, Spacing, Typography } from '@/constants/design-tokens';
 import { REQUIREMENTS, getRequirement } from '@/constants/requirements';
@@ -97,21 +96,7 @@ export function TagFilterSheet({
             }}
           >
             <Text style={[Typography.screenTitle, { color: Colors.textPrimary, flex: 1 }]}>Filter</Text>
-            <TouchableOpacity
-              onPress={onClose}
-              accessibilityLabel="Close"
-              hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-              style={{
-                width: 36,
-                height: 36,
-                borderRadius: 18,
-                backgroundColor: Colors.surfaceMuted,
-                alignItems: 'center',
-                justifyContent: 'center',
-              }}
-            >
-              <X size={18} color={Colors.textPrimary} strokeWidth={2} />
-            </TouchableOpacity>
+            <CloseButton onPress={onClose} />
           </View>
           <Text
             style={[

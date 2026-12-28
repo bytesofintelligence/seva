@@ -8,6 +8,11 @@ import { AvatarDisplay } from '@/components/AvatarDisplay';
 import { Spacing, Colors, BorderRadius, Typography, Layout } from '@/constants/design-tokens';
 import { useAuth } from '@/context/auth-context';
 import { supabase } from '@/lib/supabase';
+import { generateMoreDates } from '@/lib/series';
+import { GenerateDatesSheet } from '@/components/GenerateDatesSheet';
+import { SevaBrand } from '@/components/SevaBrand';
+import { useTabRefresh } from '@/lib/tab-refresh';
+import { useAutoRefresh } from '@/hooks/use-auto-refresh';
 import { timeOfDay } from '@/lib/greeting';
 import { startOfTodayIso } from '@/lib/dates';
 import { PostOpportunityModal } from '@/components/PostOpportunityModal';
@@ -165,11 +170,14 @@ function CharityDashboardScreen() {
   const [upcomingOccurrences, setUpcomingOccurrences] = useState<UpcomingOccurrence[]>([]);
   const [futureActiveCount, setFutureActiveCount] = useState(0);
   const [generatingMore, setGeneratingMore] = useState(false);
+  const [showGenerateDates, setShowGenerateDates] = useState(false);
 
   const fetchCharityAndOpportunities = useCallback(async () => {
     if (!session?.user.id) return;
 
-    setLoading(true);
+    // No spinner on reloads: the page keeps showing what it has (and
+    // its scroll position) and updates in place. The first load still
+    // shows the spinner, since `loading` starts true.
     setError(null);
 
     try {
@@ -386,29 +394,22 @@ function CharityDashboardScreen() {
     }, [fetchCharityAndOpportunities])
   );
 
-  const handleGenerateMoreOccurrences = async () => {
+  // Tap Dashboard again, or pull down, to refresh.
+  useTabRefresh('charity-dashboard', fetchCharityAndOpportunities);
+  useAutoRefresh(fetchCharityAndOpportunities);
+
+  // The pinned series' last date so far: new dates start the day after it.
+  const lastSeriesDate =
+    upcomingOccurrences.length > 0
+      ? upcomingOccurrences[upcomingOccurrences.length - 1].occurrence_date
+      : featuredEvent?.occurrence_date ?? null;
+
+  const handleGenerateMoreOccurrences = async (weeks: number) => {
     if (!featuredEvent?.series_id) return;
     setGeneratingMore(true);
     try {
-      const lastDate =
-        upcomingOccurrences.length > 0
-          ? upcomingOccurrences[upcomingOccurrences.length - 1].occurrence_date
-          : featuredEvent.occurrence_date;
-      const fromDate = lastDate
-        ? new Date(new Date(lastDate).getTime() + 24 * 60 * 60 * 1000)
-        : new Date();
-      const fromDateString = `${fromDate.getFullYear()}-${String(fromDate.getMonth() + 1).padStart(2, '0')}-${String(
-        fromDate.getDate()
-      ).padStart(2, '0')}`;
-
-      const { error } = await supabase.rpc('generate_series_occurrences', {
-        p_series_id: featuredEvent.series_id,
-        p_from_date: fromDateString,
-        p_weeks: 4,
-      });
-
-      if (error) throw error;
-
+      await generateMoreDates(featuredEvent.series_id, lastSeriesDate, weeks);
+      setShowGenerateDates(false);
       await fetchCharityAndOpportunities();
     } catch (err: any) {
       Alert.alert('Error', err?.message || 'Failed to generate more dates');
@@ -554,9 +555,9 @@ function CharityDashboardScreen() {
     // (not `new Date(dateOnlyString)`, which reads as UTC midnight and can
     // render as the previous day in timezones behind UTC).
     const dateLabel = item.occurrence_date
-      ? new Date(`${item.occurrence_date}T00:00:00`).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
+      ? new Date(`${item.occurrence_date}T00:00:00`).toLocaleDateString('en-GB', { month: 'short', day: 'numeric' })
       : item.starts_at
-      ? new Date(item.starts_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'Europe/London' })
+      ? new Date(item.starts_at).toLocaleDateString('en-GB', { month: 'short', day: 'numeric', timeZone: 'Europe/London' })
       : 'this event';
 
     Alert.alert(
@@ -792,19 +793,19 @@ function CharityDashboardScreen() {
 
   return (
     <View style={{ flex: 1 }}>
-      <Screen scrollable>
+      <Screen scrollable onRefresh={fetchCharityAndOpportunities}>
         {/* Header */}
+        {/* Logo + SEVA (tap for About) level with the profile photo */}
         <View
           style={{
             flexDirection: 'row',
             justifyContent: 'space-between',
             alignItems: 'center',
-            marginBottom: Spacing.lg,
+            marginTop: Spacing.md,
+            marginBottom: Spacing.xs,
           }}
         >
-          <Text style={[Typography.screenTitle, { color: Colors.textPrimary }]}>
-            Dashboard
-          </Text>
+          <SevaBrand />
           <TouchableOpacity onPress={() => router.push('/edit-profile-charity')}>
             <AvatarDisplay
               avatarUrl={charity?.avatar_url}
@@ -813,6 +814,9 @@ function CharityDashboardScreen() {
             />
           </TouchableOpacity>
         </View>
+        <Text style={[Typography.screenTitle, { color: Colors.textPrimary, marginBottom: Spacing.lg }]}>
+          Dashboard
+        </Text>
 
         {/* Friendly welcome */}
         <View style={{ marginBottom: Spacing.lg }}>
@@ -832,9 +836,9 @@ function CharityDashboardScreen() {
                 ? `${featuredEvent.title} · ${formatOccurrenceDateHeading(featuredEvent.starts_at)}`
                 : featuredEvent.title
             }
-            date={featuredEvent.starts_at ? new Date(featuredEvent.starts_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : 'TBA'}
+            date={featuredEvent.starts_at ? new Date(featuredEvent.starts_at).toLocaleDateString('en-GB', { month: 'short', day: 'numeric' }) : 'TBA'}
             startsAt={featuredEvent.starts_at}
-            time={featuredEvent.starts_at ? new Date(featuredEvent.starts_at).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: true }) : ''}
+            time={featuredEvent.starts_at ? new Date(featuredEvent.starts_at).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', hour12: true }) : ''}
             location={featuredEvent.location}
             currentVolunteers={featuredEvent.volunteers_count}
             targetVolunteers={featuredEvent.target_volunteers || 0}
@@ -855,7 +859,7 @@ function CharityDashboardScreen() {
 
         {/* Low-occurrences warning */}
         {featuredEvent?.series_id && futureActiveCount < 3 && (
-          <TouchableOpacity onPress={handleGenerateMoreOccurrences} disabled={generatingMore}>
+          <TouchableOpacity onPress={() => setShowGenerateDates(true)} disabled={generatingMore}>
             <View
               style={{
                 backgroundColor: Colors.category.amber.bg,
@@ -1138,6 +1142,15 @@ function CharityDashboardScreen() {
             }}
           />
         )}
+
+        {/* How many more dates for the pinned series */}
+        <GenerateDatesSheet
+          visible={showGenerateDates}
+          lastDate={lastSeriesDate}
+          busy={generatingMore}
+          onGenerate={handleGenerateMoreOccurrences}
+          onClose={() => setShowGenerateDates(false)}
+        />
 
         {/* Post Opportunity Modal */}
         {charity && (

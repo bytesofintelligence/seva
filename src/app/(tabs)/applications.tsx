@@ -45,7 +45,9 @@ function ApplicationsScreen() {
   const fetchApplications = useCallback(async () => {
     if (!session?.user.id) return;
 
-    setLoading(true);
+    // No spinner on reloads: the page keeps showing what it has (and
+    // its scroll position) and updates in place. The first load still
+    // shows the spinner, since `loading` starts true.
     setError(null);
     try {
       const { data, error: supabaseError } = await supabase
@@ -96,7 +98,7 @@ function ApplicationsScreen() {
   const formatDate = (dateString: string) => {
     try {
       const date = new Date(dateString);
-      return date.toLocaleDateString('en-US', {
+      return date.toLocaleDateString('en-GB', {
         month: 'short',
         day: 'numeric',
         year: 'numeric',

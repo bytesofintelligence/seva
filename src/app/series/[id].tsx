@@ -3,9 +3,11 @@ import { View, Text, ActivityIndicator, FlatList, TouchableOpacity, Alert } from
 import { Pencil } from 'lucide-react-native';
 import { useLocalSearchParams, useRouter, useFocusEffect } from 'expo-router';
 
-import { Screen, Card, Button } from '@/components/ui';
+import { Screen, Card, Button, BackButton } from '@/components/ui';
 import { Spacing, Colors, BorderRadius, Typography } from '@/constants/design-tokens';
 import { supabase } from '@/lib/supabase';
+import { generateMoreDates } from '@/lib/series';
+import { GenerateDatesSheet } from '@/components/GenerateDatesSheet';
 
 const DAY_NAMES = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 
@@ -49,10 +51,13 @@ export default function SeriesManagementScreen() {
   const [occurrences, setOccurrences] = useState<OccurrenceRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [generating, setGenerating] = useState(false);
+  const [showGenerate, setShowGenerate] = useState(false);
 
   const fetchData = useCallback(async () => {
     if (!id) return;
-    setLoading(true);
+    // No spinner on reloads: the page keeps showing what it has (and
+    // its scroll position) and updates in place. The first load still
+    // shows the spinner, since `loading` starts true.
 
     const { data: seriesData } = await supabase
       .from('opportunity_series')
@@ -93,7 +98,7 @@ export default function SeriesManagementScreen() {
 
   const handleCancelWeek = (occ: OccurrenceRow) => {
     const dateLabel = occ.occurrence_date
-      ? parseDateOnly(occ.occurrence_date).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
+      ? parseDateOnly(occ.occurrence_date).toLocaleDateString('en-GB', { month: 'short', day: 'numeric' })
       : 'this occurrence';
 
     Alert.alert(
@@ -124,27 +129,16 @@ export default function SeriesManagementScreen() {
     );
   };
 
-  const handleGenerateMore = async () => {
+  // The series' last date so far: new dates start the day after it.
+  const lastDate = occurrences.length > 0 ? occurrences[occurrences.length - 1].occurrence_date : null;
+
+  const handleGenerateMore = async (weeks: number) => {
     if (!series) return;
     setGenerating(true);
     try {
-      const lastDate = occurrences.length > 0 ? occurrences[occurrences.length - 1].occurrence_date : null;
-      const fromDate = lastDate
-        ? new Date(new Date(lastDate).getTime() + 24 * 60 * 60 * 1000)
-        : new Date();
-      const fromDateString = `${fromDate.getFullYear()}-${String(fromDate.getMonth() + 1).padStart(2, '0')}-${String(
-        fromDate.getDate()
-      ).padStart(2, '0')}`;
-
-      const { data: count, error } = await supabase.rpc('generate_series_occurrences', {
-        p_series_id: series.id,
-        p_from_date: fromDateString,
-        p_weeks: 4,
-      });
-
-      if (error) throw error;
-
-      Alert.alert('Success', `${count ?? 0} new occurrence(s) generated.`);
+      const count = await generateMoreDates(series.id, lastDate, weeks);
+      setShowGenerate(false);
+      Alert.alert('Dates added', count === 1 ? '1 new date added.' : `${count} new dates added.`);
       fetchData();
     } catch (err: any) {
       Alert.alert('Error', err?.message || 'Failed to generate more dates');
@@ -191,9 +185,9 @@ export default function SeriesManagementScreen() {
   const renderOccurrenceCard = ({ item }: { item: OccurrenceRow }) => {
     const badge = statusBadge[item.status] || { bg: Colors.surfaceMuted, text: Colors.textSecondary, label: item.status };
     const dateLabel = item.occurrence_date
-      ? parseDateOnly(item.occurrence_date).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })
+      ? parseDateOnly(item.occurrence_date).toLocaleDateString('en-GB', { weekday: 'short', month: 'short', day: 'numeric' })
       : item.starts_at
-      ? new Date(item.starts_at).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', timeZone: 'Europe/London' })
+      ? new Date(item.starts_at).toLocaleDateString('en-GB', { weekday: 'short', month: 'short', day: 'numeric', timeZone: 'Europe/London' })
       : 'No date';
 
     return (
@@ -248,9 +242,7 @@ export default function SeriesManagementScreen() {
   return (
     <Screen scrollable>
       {/* Header with back button */}
-      <TouchableOpacity onPress={() => router.back()} style={{ marginBottom: Spacing.lg }}>
-        <Text style={{ color: Colors.primary, fontSize: 16 }}>← Back</Text>
-      </TouchableOpacity>
+      <BackButton style={{ marginBottom: Spacing.lg }} />
 
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: Spacing.md, marginBottom: Spacing.xs }}>
         <Text style={[Typography.screenTitle, { color: Colors.textPrimary, flex: 1 }]}>
@@ -282,8 +274,15 @@ export default function SeriesManagementScreen() {
 
         <Button
           label={generating ? 'Generating…' : 'Generate more dates'}
-          onPress={handleGenerateMore}
+          onPress={() => setShowGenerate(true)}
           variant="ghost"
+        />
+        <GenerateDatesSheet
+          visible={showGenerate}
+          lastDate={lastDate}
+          busy={generating}
+          onGenerate={handleGenerateMore}
+          onClose={() => setShowGenerate(false)}
         />
       </View>
 

@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react';
 import { View, ScrollView, ActivityIndicator, TouchableOpacity, Linking } from 'react-native';
-import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useLocalSearchParams } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { Screen, Card } from '@/components/ui';
+import { Screen, Card, BackButton } from '@/components/ui';
 import { AvatarDisplay } from '@/components/AvatarDisplay';
 import { ThemedText } from '@/components/themed-text';
 import { InstagramFeedWidget } from '@/components/InstagramFeedWidget';
@@ -33,7 +33,6 @@ interface CharityProfile {
 }
 
 export default function CharityProfileScreen() {
-  const router = useRouter();
   const { id } = useLocalSearchParams<{ id: string }>();
   const [charity, setCharity] = useState<CharityProfile | null>(null);
   const [loading, setLoading] = useState(true);
@@ -94,11 +93,7 @@ export default function CharityProfileScreen() {
     return (
       <SafeAreaView style={{ flex: 1, backgroundColor: Colors.cardBg }}>
         <Screen padding="lg">
-          <TouchableOpacity onPress={() => router.back()} style={{ marginBottom: Spacing.lg }}>
-            <ThemedText style={{ color: Colors.primary, fontSize: 14 }}>
-              ← Back
-            </ThemedText>
-          </TouchableOpacity>
+          <BackButton style={{ marginBottom: Spacing.lg }} />
           <ThemedText type="h2" style={{ color: Colors.textPrimary }}>
             Error
           </ThemedText>
@@ -119,11 +114,7 @@ export default function CharityProfileScreen() {
         }}
       >
         {/* Back Button */}
-        <TouchableOpacity onPress={() => router.back()} style={{ marginBottom: Spacing.lg }}>
-          <ThemedText style={{ color: Colors.primary, fontSize: 14 }}>
-            ← Back
-          </ThemedText>
-        </TouchableOpacity>
+        <BackButton style={{ marginBottom: Spacing.lg }} />
 
         {/* Avatar */}
         {charity.avatar_url && (

@@ -2,7 +2,7 @@ import { useEffect, useState, useCallback } from 'react';
 import { View, FlatList, TouchableOpacity, Alert, Linking } from 'react-native';
 import { useLocalSearchParams, useRouter, useFocusEffect } from 'expo-router';
 
-import { Screen, Card, Button, SkeletonCard, EmptyState } from '@/components/ui';
+import { Screen, Card, Button, SkeletonCard, EmptyState, BackButton } from '@/components/ui';
 import { ThemedText } from '@/components/themed-text';
 import { Spacing, Colors, BorderRadius } from '@/constants/design-tokens';
 import { useAuth } from '@/context/auth-context';
@@ -11,6 +11,7 @@ import { supabase } from '@/lib/supabase';
 import { ApplicationStatus } from '@/types/status';
 import { withRoleGuard } from '@/components/auth/RoleGate';
 import { ApplicantSkills } from '@/components/Requirements';
+import { AvatarDisplay } from '@/components/AvatarDisplay';
 import { allowsOverflow, capacityLimit } from '@/lib/capacity';
 
 interface Application {
@@ -22,6 +23,7 @@ interface Application {
   party_size: number;
   profiles: {
     full_name: string | null;
+    avatar_url: string | null;
     phone: string | null;
     bio: string | null;
     location: string | null;
@@ -61,7 +63,9 @@ function ApplicationsScreen() {
   const fetchData = useCallback(async () => {
     if (!opportunityId || !session?.user.id) return;
 
-    setLoading(true);
+    // No spinner on reloads: the page keeps showing what it has (and
+    // its scroll position) and updates in place. The first load still
+    // shows the spinner, since `loading` starts true.
     setError(null);
 
     try {
@@ -102,6 +106,7 @@ function ApplicationsScreen() {
           party_size,
           profiles(
             full_name,
+            avatar_url,
             phone,
             bio,
             location,
@@ -257,22 +262,29 @@ function ApplicationsScreen() {
 
     return (
       <Card shadow="md" padding="lg" style={{ marginBottom: Spacing.lg }}>
-        {/* Applicant Info */}
-        <TouchableOpacity
-          onPress={() => router.push(`/volunteer/${item.volunteer_id}`)}
-          style={{ marginBottom: Spacing.md }}
-        >
-          <ThemedText
-            type="h3"
-            style={{
-              marginBottom: Spacing.xs,
-              color: Colors.primary,
-              textDecorationLine: 'underline',
-            }}
+        {/* Applicant: photo (tap to enlarge) and name (tap for their profile) */}
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: Spacing.md, marginBottom: Spacing.md }}>
+          <AvatarDisplay
+            avatarUrl={item.profiles?.avatar_url}
+            fullName={item.profiles?.full_name}
+            size="sm"
+            zoomable
+          />
+          <TouchableOpacity
+            onPress={() => router.push(`/volunteer/${item.volunteer_id}`)}
+            style={{ flex: 1 }}
           >
-            {item.profiles?.full_name || 'Unknown Applicant'}
-          </ThemedText>
-        </TouchableOpacity>
+            <ThemedText
+              type="h3"
+              style={{
+                color: Colors.primary,
+                textDecorationLine: 'underline',
+              }}
+            >
+              {item.profiles?.full_name || 'Unknown Applicant'}
+            </ThemedText>
+          </TouchableOpacity>
+        </View>
 
         <View style={{ marginBottom: Spacing.md }}>
 
@@ -488,7 +500,7 @@ function ApplicationsScreen() {
   const formatDate = (dateString: string) => {
     try {
       const date = new Date(dateString);
-      return date.toLocaleDateString('en-US', {
+      return date.toLocaleDateString('en-GB', {
         month: 'short',
         day: 'numeric',
       });
@@ -520,14 +532,7 @@ function ApplicationsScreen() {
   if (error || !opportunity) {
     return (
       <Screen padding="lg">
-        <TouchableOpacity
-          onPress={() => router.back()}
-          style={{ marginBottom: Spacing.lg }}
-        >
-          <ThemedText style={{ color: Colors.primary, fontSize: 16 }}>
-            ← Back
-          </ThemedText>
-        </TouchableOpacity>
+        <BackButton style={{ marginBottom: Spacing.lg }} />
 
         <ThemedText
           type="h2"
@@ -574,14 +579,7 @@ function ApplicationsScreen() {
           marginBottom: Spacing.xl,
         }}
       >
-        <TouchableOpacity
-          onPress={() => router.back()}
-          style={{ marginRight: Spacing.md }}
-        >
-          <ThemedText style={{ color: Colors.primary, fontSize: 16 }}>
-            ←
-          </ThemedText>
-        </TouchableOpacity>
+        <BackButton iconOnly style={{ marginRight: Spacing.md }} />
 
         <View style={{ flex: 1 }}>
           <ThemedText

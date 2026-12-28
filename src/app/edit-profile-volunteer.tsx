@@ -6,7 +6,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { AvatarUpload } from "@/components/AvatarUpload";
 import { SevaIdModal } from "@/components/SevaIdModal";
 import { ThemedText } from "@/components/themed-text";
-import { Button, Card, Input, Screen } from "@/components/ui";
+import { Button, Card, Input, Screen, BackButton } from "@/components/ui";
 import { BorderRadius, Colors, Spacing } from "@/constants/design-tokens";
 import { useAuth } from "@/context/auth-context";
 import { haptics } from "@/lib/haptics";
@@ -256,13 +256,7 @@ export default function EditProfileVolunteerScreen() {
             marginBottom: Spacing.lg,
           }}
         >
-          <TouchableOpacity onPress={() => router.back()}>
-            <ThemedText
-              style={{ color: Colors.primary, fontSize: 16 }}
-            >
-              ← Back
-            </ThemedText>
-          </TouchableOpacity>
+          <BackButton />
           <ThemedText
             type="h3"
             style={{

@@ -38,6 +38,7 @@ import {
 } from '@/components/CapacityFields';
 import { withRoleGuard } from '@/components/auth/RoleGate';
 import { FormHeader } from '@/components/FormHeader';
+import { PhotosEditor } from '@/components/OpportunityPhotos';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 const OPPORTUNITY_TYPES = ['Delivery', 'On-site', 'Remote', 'Hybrid'];
@@ -59,6 +60,7 @@ interface SeriesTemplate {
   pickup_location?: string | null;
   dropoff_location?: string | null;
   duration_minutes?: number | null;
+  photos?: string[];
 }
 
 function EditSeriesTemplateScreen() {
@@ -77,6 +79,7 @@ function EditSeriesTemplateScreen() {
 
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
+  const [photos, setPhotos] = useState<string[]>([]);
   const [type, setType] = useState<string | null>(null);
   const [location, setLocation] = useState('');
   const [capacity, setCapacity] = useState<CapacityForm>({ target: '', overflow: false, limit: '' });
@@ -119,6 +122,7 @@ function EditSeriesTemplateScreen() {
       const template = seriesData.template as SeriesTemplate;
       setTitle(template.title || '');
       setDescription(template.description || '');
+      setPhotos(template.photos ?? []);
       setType(template.type ? template.type.charAt(0).toUpperCase() + template.type.slice(1) : null);
       setLocation(template.location || '');
       setCapacity(capacityFormFrom(template));
@@ -173,6 +177,7 @@ function EditSeriesTemplateScreen() {
     return {
       title: title.trim(),
       description: description.trim() || null,
+      photos,
       type: type ? type.toLowerCase() : null,
       location: location.trim(),
       ...capacityColumns(capacity),
@@ -331,6 +336,8 @@ function EditSeriesTemplateScreen() {
             editable={!saving}
           />
         </View>
+
+        <PhotosEditor charityId={charityId} photos={photos} onChange={setPhotos} disabled={saving} />
 
         <View>
           <ThemedText style={{ color: Colors.textPrimary, fontSize: 14, fontWeight: '600', marginBottom: Spacing.md }}>

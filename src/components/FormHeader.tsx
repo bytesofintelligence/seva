@@ -3,10 +3,10 @@
 // subtitle, and a round close button. Clears the status bar itself, since
 // these screens have no navigation header.
 
-import { Text, TouchableOpacity, View } from 'react-native';
+import { Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { X } from 'lucide-react-native';
 
+import { CloseButton } from '@/components/ui';
 import { Colors, Spacing, Typography } from '@/constants/design-tokens';
 
 export function FormHeader({
@@ -50,24 +50,7 @@ export function FormHeader({
         )}
       </View>
 
-      <TouchableOpacity
-        onPress={onClose}
-        disabled={disabled}
-        accessibilityRole="button"
-        accessibilityLabel="Close"
-        hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-        style={{
-          width: 36,
-          height: 36,
-          borderRadius: 18,
-          backgroundColor: Colors.surfaceMuted,
-          alignItems: 'center',
-          justifyContent: 'center',
-          opacity: disabled ? 0.5 : 1,
-        }}
-      >
-        <X size={18} color={Colors.textPrimary} strokeWidth={2} />
-      </TouchableOpacity>
+      <CloseButton onPress={onClose} disabled={disabled} />
     </View>
   );
 }

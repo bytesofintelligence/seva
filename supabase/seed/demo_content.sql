@@ -234,6 +234,25 @@ BEGIN
   UPDATE public.profiles SET skills = '{own_car,heavy_lifting,age_18}', custom_skills = '{Baking}'
   WHERE id = v_volunteer;
 
+  -- ---- Demo photos (migration 039) --------------------------------------
+  -- Placeholder pictures from Lorem Picsum (free to use), so the photo strip
+  -- and full-screen viewer can be seen without uploading anything. Real
+  -- photos added in the app are stored privately in Supabase instead.
+  UPDATE public.opportunities SET photos = '{https://picsum.photos/seed/seva-food-drive-1/1200/900,https://picsum.photos/seed/seva-food-drive-2/1200/900,https://picsum.photos/seed/seva-food-drive-3/1200/900}'
+  WHERE charity_id = v_charity AND title = 'Community Food Drive';
+  UPDATE public.opportunities SET photos = '{https://picsum.photos/seed/seva-delivery-1/1200/900,https://picsum.photos/seed/seva-delivery-2/1200/900}'
+  WHERE charity_id = v_charity AND title = 'Food Parcel Delivery Round';
+  UPDATE public.opportunities SET photos = '{https://picsum.photos/seed/seva-befriending-1/1200/900,https://picsum.photos/seed/seva-befriending-2/1200/900}'
+  WHERE charity_id = v_charity AND title = 'Phone Befriending';
+  UPDATE public.opportunities SET photos = '{https://picsum.photos/seed/seva-warehouse-1/1200/900,https://picsum.photos/seed/seva-warehouse-2/1200/900,https://picsum.photos/seed/seva-warehouse-3/1200/900}'
+  WHERE charity_id = v_charity AND title = 'Warehouse Sort & Pack';
+  -- The weekly kitchen: every generated week, and the template for new weeks.
+  UPDATE public.opportunities SET photos = '{https://picsum.photos/seed/seva-kitchen-1/1200/900,https://picsum.photos/seed/seva-kitchen-2/1200/900,https://picsum.photos/seed/seva-kitchen-3/1200/900}'
+  WHERE charity_id = v_charity AND title = 'Friday Community Kitchen';
+  UPDATE public.opportunity_series
+  SET template = template || jsonb_build_object('photos', to_jsonb('{https://picsum.photos/seed/seva-kitchen-1/1200/900,https://picsum.photos/seed/seva-kitchen-2/1200/900,https://picsum.photos/seed/seva-kitchen-3/1200/900}'::text[]))
+  WHERE charity_id = v_charity AND title = 'Friday Community Kitchen';
+
   RAISE NOTICE 'Demo content created for % (charity %)', c_charity_name, v_charity;
 END $$;
 

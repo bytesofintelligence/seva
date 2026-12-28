@@ -6,6 +6,8 @@ import { Plus, AlertTriangle } from 'lucide-react-native';
 import { Screen, Card, Button, SkeletonCard } from '@/components/ui';
 import { Spacing, Colors, BorderRadius, Typography, Layout } from '@/constants/design-tokens';
 import { useAuth } from '@/context/auth-context';
+import { useTabRefresh } from '@/lib/tab-refresh';
+import { useAutoRefresh } from '@/hooks/use-auto-refresh';
 import { supabase } from '@/lib/supabase';
 import { formatQuantity } from '@/lib/sponsorship-math';
 import { SponsorshipItemModal } from '@/components/SponsorshipItemModal';
@@ -52,7 +54,9 @@ function SponsorsScreen() {
   const fetchData = useCallback(async () => {
     if (!session?.user.id) return;
 
-    setLoading(true);
+    // No spinner on reloads: the page keeps showing what it has (and
+    // its scroll position) and updates in place. The first load still
+    // shows the spinner, since `loading` starts true.
     setError(null);
 
     try {
@@ -119,6 +123,10 @@ function SponsorsScreen() {
       fetchData();
     }, [fetchData])
   );
+
+  // Tap Sponsors again, or pull down, to refresh.
+  useTabRefresh('sponsors', fetchData);
+  useAutoRefresh(fetchData);
 
   const activeItems = items.filter((i) => isCurrentPeriod(i.period_end));
   const pastItems = items.filter((i) => !isCurrentPeriod(i.period_end));
@@ -234,7 +242,7 @@ function SponsorsScreen() {
   }
 
   return (
-    <Screen scrollable>
+    <Screen scrollable onRefresh={fetchData}>
       <View style={{ marginBottom: Spacing.lg, marginTop: Spacing.md }}>
         <View
           style={{
@@ -354,7 +362,7 @@ function SponsorsScreen() {
       {items.length === 0 && !error && (
         <View style={{ alignItems: 'center', paddingVertical: Spacing.xl }}>
           <Text style={[Typography.body, { color: Colors.textSecondary, textAlign: 'center', marginBottom: Spacing.lg }]}>
-            No sponsorship items yet. Post what your kitchen needs this week and let volunteers pledge toward it.
+            No sponsorship items yet. Post what your kitchen needs this week and let volunteers pledge towards it.
           </Text>
           <Button label="+ New item" onPress={() => setShowCreateModal(true)} variant="primary" />
         </View>

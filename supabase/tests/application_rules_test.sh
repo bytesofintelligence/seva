@@ -202,7 +202,8 @@ as $CARA authenticated "$(obj "$CARA/avatar-old.jpg")"   ALLOW "coordinator uplo
 "${P[@]}" -q -c "update charities set avatar_url='$CARA/avatar-logo.jpg' where id='$CHARITY';" >/dev/null
 as $V1   authenticated "select id from storage.objects where name='$CARA/avatar-logo.jpg';" ALLOW "volunteer sees the charity's logo"
 as $V1   authenticated "select id from storage.objects where name='$CARA/avatar-old.jpg';"  ZERO  "...but not the coordinator's other files"
-is "select count(*) from pg_policies where schemaname='storage' and tablename='objects';" 4 "the open policies from 004b/006 are gone (exactly 4 remain)"
+is "select count(*) from pg_policies where schemaname='storage' and tablename='objects' and policyname not like 'opportunity_photos_%';" 4 "the open policies from 004b/006 are gone (exactly 4 avatar policies remain)"
+is "select count(*) from pg_policies where schemaname='storage' and tablename='objects' and policyname like 'opportunity_photos_%';" 4 "039: four opportunity-photo policies"
 
 echo
 echo "== T. 030: account deletion removes the photo =="
@@ -351,6 +352,25 @@ as $V48 authenticated "update applications set party_size=3 where volunteer_id='
   '{\"title\":\"Open series\",\"location\":\"Hall\",\"type\":\"on-site\",\"target_volunteers\":3,\"max_volunteers\":null,\"allow_overflow\":true,\"signups_paused\":true,\"signup_mode\":\"auto_confirm\"}');" >/dev/null
 as $CARA authenticated "select generate_series_occurrences('$SERIES3', current_date, 2);" ALLOW "coordinator generates an 'all welcome' series"
 is "select distinct target_volunteers || '/' || coalesce(max_volunteers::text,'-') || '/' || allow_overflow || '/' || signups_paused from opportunities where series_id='$SERIES3';" "3/-/true/true" "...every week copies extra-welcome and pause"
+
+echo
+echo "== AA. 039: opportunity photos =="
+SERIES4=dddddddd-0000-4000-8000-000000000039
+photo() { echo "insert into storage.objects (bucket_id, name) values ('opportunity-photos','$1') returning id;"; }
+as $CARA authenticated "$(photo "$CHARITY/food-drive-1.jpg")"     ALLOW "coordinator uploads a photo to their charity's folder"
+as $CARA authenticated "$(photo "$DAN_CHARITY/sneaky.jpg")"       DENY  "coordinator uploads into ANOTHER charity's folder"
+as $DAN  authenticated "$(photo "$CHARITY/dan.jpg")"              DENY  "another coordinator uploads into this charity's folder"
+as $V1   authenticated "$(photo "$CHARITY/volunteer.jpg")"        DENY  "volunteer uploads a photo"
+as $V1   authenticated "select id from storage.objects where bucket_id='opportunity-photos' and name='$CHARITY/food-drive-1.jpg';" ALLOW "volunteer can view the photo"
+as $DAN  authenticated "delete from storage.objects where bucket_id='opportunity-photos' and name='$CHARITY/food-drive-1.jpg' returning id;" ZERO "another coordinator can't delete it"
+as $CARA authenticated "update opportunities set photos=array['$CHARITY/food-drive-1.jpg','$CHARITY/food-drive-2.jpg'] where id='$O_FIX' returning id;" ALLOW "coordinator attaches two photos"
+as $CARA authenticated "update opportunities set photos=array_fill('x'::text, array[7]) where id='$O_FIX' returning id;" DENY "more than 6 photos"
+as $CARA authenticated "delete from storage.objects where bucket_id='opportunity-photos' and name='$CHARITY/food-drive-1.jpg' returning id;" ALLOW "coordinator removes their own photo"
+"${P[@]}" -q -c "insert into opportunity_series (id, charity_id, title, recurrence_type, recurrence_day_of_week, template)
+  values ('$SERIES4','$CHARITY','Photo series','weekly',4,
+  '{\"title\":\"Photo series\",\"location\":\"Hall\",\"type\":\"on-site\",\"target_volunteers\":3,\"signup_mode\":\"review\",\"photos\":[\"$CHARITY/a.jpg\",\"$CHARITY/b.jpg\"]}');" >/dev/null
+as $CARA authenticated "select generate_series_occurrences('$SERIES4', current_date, 2);" ALLOW "coordinator generates a series with photos"
+is "select distinct array_to_string(photos, ',') from opportunities where series_id='$SERIES4';" "$CHARITY/a.jpg,$CHARITY/b.jpg" "...every week copies the photos, in order"
 
 echo
 echo "== U. role and profile privacy re-check (025/027/028) =="

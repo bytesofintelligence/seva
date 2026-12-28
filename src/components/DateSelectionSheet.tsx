@@ -190,7 +190,7 @@ export function DateSelectionSheet({
                             height: '100%',
                             width: `${capacity.progress * 100}%`,
                             borderRadius: 3,
-                            backgroundColor: capacity.color,
+                            backgroundColor: Colors.accent, // marigold, like the other volunteer progress bars
                           }}
                         />
                       </View>

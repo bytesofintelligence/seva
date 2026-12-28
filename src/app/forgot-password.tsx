@@ -131,7 +131,7 @@ export default function ForgotPasswordScreen() {
         title="Check your email"
         subtitle={`If an account exists for ${email.trim()}, we've sent a reset email. Using this same device, tap the link in the email or enter the verification code below.`}
         onBack={() => router.replace('/login')}
-        backLabel="← Back to log in"
+        backLabel="Back to log in"
       >
         {error ? (
           <AuthMessage tone="error">{error}</AuthMessage>

@@ -12,6 +12,9 @@ import { Colors, Spacing, Typography, BorderRadius, Layout } from "@/constants/d
 import { useAuth } from "@/context/auth-context";
 import { supabase } from "@/lib/supabase";
 import { greeting } from "@/lib/greeting";
+import { SevaBrand } from "@/components/SevaBrand";
+import { useTabRefresh } from "@/lib/tab-refresh";
+import { useAutoRefresh } from "@/hooks/use-auto-refresh";
 import { volunteerAvailability } from "@/lib/capacity";
 import {
   TagFilters,
@@ -112,6 +115,11 @@ function HomeScreen() {
     }, [session?.user.id]),
   );
 
+  // Tap Browse again, or pull down, to refresh; also on app resume and every 5 min.
+  const refreshAll = () => Promise.all([fetchOpportunities(), fetchUserProfile()]);
+  useTabRefresh("index", refreshAll);
+  useAutoRefresh(refreshAll);
+
   useEffect(() => {
     if (!session?.user.id) {
       return;
@@ -137,7 +145,9 @@ function HomeScreen() {
   };
 
   const fetchOpportunities = async () => {
-    setLoading(true);
+    // No spinner on reloads: the page keeps showing what it has (and
+    // its scroll position) and updates in place. The first load still
+    // shows the spinner, since `loading` starts true.
     setError(null);
     try {
       const { data, error: supabaseError } = await supabase
@@ -336,11 +346,11 @@ function HomeScreen() {
   const formatDateTime = (isoString: string | null) => {
     if (!isoString) return { date: "", time: "" };
     const date = new Date(isoString);
-    const dateStr = date.toLocaleDateString("en-US", {
+    const dateStr = date.toLocaleDateString("en-GB", {
       month: "short",
       day: "numeric",
     });
-    const timeStr = date.toLocaleTimeString("en-US", {
+    const timeStr = date.toLocaleTimeString("en-GB", {
       hour: "2-digit",
       minute: "2-digit",
       hour12: true,
@@ -385,7 +395,7 @@ function HomeScreen() {
               {/* Category tag + repeating badge */}
               {(item.featured || item.type || recurrenceType) && (
                 <View style={{ flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: Spacing.sm, marginBottom: Spacing.md }}>
-                  {item.featured && <Tag label="📌 Pinned" color="coral" />}
+                  {item.featured && <Tag label="📌 Pinned" color="marigold" />}
                   {item.type && (
                     <Tag
                       label={formatTagLabel(item.type)}
@@ -554,7 +564,7 @@ function HomeScreen() {
   );
 
   return (
-    <Screen scrollable>
+    <Screen scrollable onRefresh={refreshAll}>
       {/* Header: SEVA + Welcome + Avatar */}
       <View style={{ marginBottom: Spacing.lg, marginTop: Spacing.md }}>
         <View
@@ -565,14 +575,8 @@ function HomeScreen() {
             marginBottom: Spacing.md,
           }}
         >
-          <View>
-            <Text style={{ fontSize: 28, fontWeight: '600', color: Colors.primary }}>
-              SEVA
-            </Text>
-            <Text style={{ fontSize: 17, fontWeight: '500', color: Colors.textPrimary, marginTop: 2 }}>
-              {greeting(userProfile?.full_name)}
-            </Text>
-          </View>
+          {/* Logo + SEVA (tap for About) level with the profile photo */}
+          <SevaBrand />
           <TouchableOpacity onPress={() => router.push("/edit-profile-volunteer")}>
             <AvatarDisplay
               avatarUrl={userProfile?.avatar_url}
@@ -581,6 +585,9 @@ function HomeScreen() {
             />
           </TouchableOpacity>
         </View>
+        <Text style={{ fontSize: 17, fontWeight: '500', color: Colors.textPrimary, marginTop: -Spacing.xs, marginBottom: Spacing.md }}>
+          {greeting(userProfile?.full_name)}
+        </Text>
 
         {/* Screen title */}
         <Text style={{ fontSize: 28, fontWeight: '600', color: Colors.textPrimary }}>
@@ -649,12 +656,12 @@ function HomeScreen() {
                     height: 18,
                     borderRadius: 9,
                     paddingHorizontal: 4,
-                    backgroundColor: Colors.category.amber.text,
+                    backgroundColor: Colors.accent,
                     alignItems: "center",
                     justifyContent: "center",
                   }}
                 >
-                  <Text style={{ color: Colors.cardBg, fontSize: 11, fontWeight: "700" }}>
+                  <Text style={{ color: Colors.textPrimary, fontSize: 11, fontWeight: "700" }}>
                     {tagFilterCount}
                   </Text>
                 </View>

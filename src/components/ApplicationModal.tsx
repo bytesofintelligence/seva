@@ -10,7 +10,7 @@ import {
   ScrollView,
 } from 'react-native';
 import { ThemedText } from '@/components/themed-text';
-import { Button } from '@/components/ui';
+import { Button, CloseButton } from '@/components/ui';
 import { Spacing, Colors, BorderRadius, Typography } from '@/constants/design-tokens';
 import { supabase } from '@/lib/supabase';
 import { haptics } from '@/lib/haptics';
@@ -397,11 +397,7 @@ export function ApplicationModal({
           <ThemedText type="h3" style={{ color: Colors.textPrimary, flex: 1 }}>
             Offer to Help
           </ThemedText>
-          <TouchableOpacity onPress={handleClose} disabled={state === 'loading'}>
-            <ThemedText style={{ color: Colors.primary, fontSize: 16 }}>
-              ✕
-            </ThemedText>
-          </TouchableOpacity>
+          <CloseButton onPress={handleClose} disabled={state === 'loading'} />
         </View>
 
         {/* Content */}
@@ -722,7 +718,8 @@ export function ApplicationModal({
                   width: 64,
                   height: 64,
                   borderRadius: 32,
-                  backgroundColor: Colors.primary,
+                  // Brand marigold with a teal tick for the "you're in" moment.
+                  backgroundColor: Colors.accent,
                   alignItems: 'center',
                   justifyContent: 'center',
                 }}
@@ -730,7 +727,9 @@ export function ApplicationModal({
                 <ThemedText
                   style={{
                     fontSize: 32,
-                    color: Colors.cardBg,
+                    lineHeight: 38,
+                    fontWeight: '700',
+                    color: Colors.primary,
                   }}
                 >
                   ✓

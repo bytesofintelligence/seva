@@ -6,6 +6,7 @@ import { Colors } from '@/constants/theme';
 import CustomTabBar from '@/components/custom-tab-bar';
 import { VOLUNTEER_TABS } from '@/components/volunteer-tabs';
 import { CHARITY_TABS } from '@/components/charity-tabs';
+import { AboveTabBarContext } from '@/components/ui/TabBarContext';
 
 export default function TabsLayout() {
   const { role, roleLoading } = useAuth();
@@ -26,7 +27,10 @@ export default function TabsLayout() {
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.background }}>
-      <Stack screenOptions={{ headerShown: false }} />
+      {/* Tells each tab screen the tab bar handles the bottom safe area. */}
+      <AboveTabBarContext.Provider value={true}>
+        <Stack screenOptions={{ headerShown: false }} />
+      </AboveTabBarContext.Provider>
       <CustomTabBar tabs={tabs} bottomInset={insets.bottom} />
     </View>
   );

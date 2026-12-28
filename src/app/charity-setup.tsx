@@ -22,12 +22,12 @@ function CharitySetupScreen() {
   const handleSetup = async () => {
     // Validation
     if (!orgName.trim()) {
-      setOrgNameError('Organization name is required');
+      setOrgNameError('Organisation name is required');
       return;
     }
 
     if (orgName.trim().length < 2) {
-      setOrgNameError('Organization name must be at least 2 characters');
+      setOrgNameError('Organisation name must be at least 2 characters');
       return;
     }
 
@@ -85,14 +85,14 @@ function CharitySetupScreen() {
             lineHeight: 24,
           }}
         >
-          Let's set up your organization so volunteers can find and apply for your opportunities.
+          Let's set up your organisation so volunteers can find and apply for your opportunities.
         </ThemedText>
       </View>
 
       {/* Info Card */}
       <Card shadow="md" padding="lg" style={{ marginBottom: Spacing.xl }}>
         <ThemedText style={{ color: Colors.textSecondary, marginBottom: Spacing.md }}>
-          You're registered as a charity. Please complete your organization profile.
+          You're registered as a charity. Please complete your organisation profile.
         </ThemedText>
         <ThemedText style={{ color: Colors.textSecondary, fontSize: 12 }}>
           You can edit these details later from your dashboard.
@@ -102,7 +102,7 @@ function CharitySetupScreen() {
       {/* Form */}
       <View style={{ gap: Spacing.lg, marginBottom: Spacing.xl }}>
         <Input
-          label="Organization Name *"
+          label="Organisation Name *"
           placeholder="e.g., Green City Foundation"
           value={orgName}
           onChangeText={(text) => {
@@ -117,7 +117,7 @@ function CharitySetupScreen() {
 
         <Input
           label="Description"
-          placeholder="What does your organization do? (optional)"
+          placeholder="What does your organisation do? (optional)"
           value={description}
           onChangeText={setDescription}
           multiline
@@ -127,7 +127,7 @@ function CharitySetupScreen() {
 
         <Input
           label="Address"
-          placeholder="Your organization's address (optional)"
+          placeholder="Your organisation's address (optional)"
           value={address}
           onChangeText={setAddress}
           editable={!loading}
@@ -151,7 +151,7 @@ function CharitySetupScreen() {
       {/* Submit Button */}
       <View style={{ gap: Spacing.md, marginBottom: Spacing.xl }}>
         <Button
-          label={loading ? 'Setting up...' : 'Create Organization'}
+          label={loading ? 'Setting up...' : 'Create Organisation'}
           onPress={handleSetup}
           disabled={loading}
           variant="primary"
@@ -173,7 +173,7 @@ function CharitySetupScreen() {
           fontSize: 12,
         }}
       >
-        This creates your organization profile on SEVA. You'll be able to post opportunities and manage volunteer applications after this.
+        This creates your organisation profile on SEVA. You'll be able to post opportunities and manage volunteer applications after this.
       </ThemedText>
     </Screen>
   );

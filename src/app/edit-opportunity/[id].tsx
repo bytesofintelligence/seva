@@ -39,6 +39,7 @@ import {
 } from '@/components/CapacityFields';
 import { withRoleGuard } from '@/components/auth/RoleGate';
 import { FormHeader } from '@/components/FormHeader';
+import { PhotosEditor } from '@/components/OpportunityPhotos';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 const OPPORTUNITY_TYPES = ['Delivery', 'On-site', 'Remote', 'Hybrid'];
@@ -54,6 +55,7 @@ function EditOpportunityScreen() {
 
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
+  const [photos, setPhotos] = useState<string[]>([]);
   const [type, setType] = useState<string | null>(null);
   const [location, setLocation] = useState('');
   const [startsAt, setStartsAt] = useState<Date | null>(null);
@@ -95,6 +97,7 @@ function EditOpportunityScreen() {
 
       setTitle(data.title || '');
       setDescription(data.description || '');
+      setPhotos(data.photos ?? []);
       setType(data.type ? data.type.charAt(0).toUpperCase() + data.type.slice(1) : null);
       setLocation(data.location || '');
       setStartsAt(data.starts_at ? new Date(data.starts_at) : null);
@@ -160,6 +163,7 @@ function EditOpportunityScreen() {
     return {
       title: title.trim(),
       description: description.trim() || null,
+      photos,
       type: type ? type.toLowerCase() : null,
       location: location.trim(),
       ...capacityColumns(capacity),
@@ -291,11 +295,11 @@ function EditOpportunityScreen() {
 
   const formatDate = () =>
     startsAt
-      ? startsAt.toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })
+      ? startsAt.toLocaleDateString('en-GB', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })
       : 'Pick a date';
 
   const formatTime = () =>
-    startsAt ? startsAt.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' }) : 'Pick a time';
+    startsAt ? startsAt.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }) : 'Pick a time';
 
   if (loading) {
     return (
@@ -364,6 +368,8 @@ function EditOpportunityScreen() {
             editable={!saving}
           />
         </View>
+
+        <PhotosEditor charityId={charityId} photos={photos} onChange={setPhotos} disabled={saving} />
 
         <View>
           <ThemedText style={{ color: Colors.textPrimary, fontSize: 14, fontWeight: '600', marginBottom: Spacing.md }}>

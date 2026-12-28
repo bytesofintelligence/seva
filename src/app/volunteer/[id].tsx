@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react';
 import { View, ScrollView, TouchableOpacity, ActivityIndicator, Linking } from 'react-native';
-import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useLocalSearchParams } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { Screen, Card } from '@/components/ui';
+import { Screen, Card, BackButton } from '@/components/ui';
 import { AvatarDisplay } from '@/components/AvatarDisplay';
 import { ThemedText } from '@/components/themed-text';
 import { Spacing, Colors, BorderRadius } from '@/constants/design-tokens';
@@ -23,7 +23,6 @@ interface VolunteerProfile {
 }
 
 export default function VolunteerProfileScreen() {
-  const router = useRouter();
   const { id } = useLocalSearchParams<{ id: string }>();
   const [volunteer, setVolunteer] = useState<VolunteerProfile | null>(null);
   const [loading, setLoading] = useState(true);
@@ -87,11 +86,7 @@ export default function VolunteerProfileScreen() {
     return (
       <SafeAreaView style={{ flex: 1, backgroundColor: Colors.cardBg }}>
         <Screen padding="lg">
-          <TouchableOpacity onPress={() => router.back()} style={{ marginBottom: Spacing.lg }}>
-            <ThemedText style={{ color: Colors.primary, fontSize: 16 }}>
-              ← Back
-            </ThemedText>
-          </TouchableOpacity>
+          <BackButton style={{ marginBottom: Spacing.lg }} />
 
           <ThemedText
             type="h2"
@@ -119,11 +114,7 @@ export default function VolunteerProfileScreen() {
         }}
       >
         {/* Back Button */}
-        <TouchableOpacity onPress={() => router.back()} style={{ marginBottom: Spacing.lg }}>
-          <ThemedText style={{ color: Colors.primary, fontSize: 16 }}>
-            ← Back
-          </ThemedText>
-        </TouchableOpacity>
+        <BackButton style={{ marginBottom: Spacing.lg }} />
 
         {/* Header with Avatar */}
         <View
@@ -136,6 +127,7 @@ export default function VolunteerProfileScreen() {
             avatarUrl={volunteer.avatar_url}
             fullName={volunteer.full_name}
             size="lg"
+            zoomable
           />
           <ThemedText
             type="h1"

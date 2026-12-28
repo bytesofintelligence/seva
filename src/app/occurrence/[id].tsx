@@ -41,7 +41,9 @@ export default function OccurrenceDetailScreen() {
 
   const fetchData = useCallback(async () => {
     if (!id) return;
-    setLoading(true);
+    // No spinner on reloads: the page keeps showing what it has (and
+    // its scroll position) and updates in place. The first load still
+    // shows the spinner, since `loading` starts true.
 
     const { data } = await supabase
       .from('opportunities')

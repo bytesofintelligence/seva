@@ -1,9 +1,9 @@
 import { useCallback, useState } from 'react';
 import { View, Text, ActivityIndicator, ScrollView, TouchableOpacity, Alert, Linking } from 'react-native';
 import { useLocalSearchParams, useRouter, useFocusEffect } from 'expo-router';
-import { ArrowLeft, Pencil, Phone } from 'lucide-react-native';
+import { Pencil, Phone } from 'lucide-react-native';
 
-import { Screen, Card, Button } from '@/components/ui';
+import { Screen, Card, Button, BackButton } from '@/components/ui';
 import { AvatarDisplay } from '@/components/AvatarDisplay';
 import { Spacing, Colors, BorderRadius, Typography } from '@/constants/design-tokens';
 import { SponsorshipItemModal } from '@/components/SponsorshipItemModal';
@@ -77,7 +77,9 @@ export default function SponsorshipItemDetailScreen() {
 
   const fetchData = useCallback(async () => {
     if (!id) return;
-    setLoading(true);
+    // No spinner on reloads: the page keeps showing what it has (and
+    // its scroll position) and updates in place. The first load still
+    // shows the spinner, since `loading` starts true.
     setError(null);
 
     try {
@@ -218,7 +220,7 @@ export default function SponsorshipItemDetailScreen() {
   const closeItem = () => {
     Alert.alert(
       'Close item',
-      'Volunteers will no longer see this item or be able to pledge toward it. Existing pledges stay as they are, and you can still confirm them.',
+      'Volunteers will no longer see this item or be able to pledge towards it. Existing pledges stay as they are, and you can still confirm them.',
       [
         { text: 'Back', style: 'cancel' },
         { text: 'Close item', style: 'destructive', onPress: () => setItemStatus('closed') },
@@ -319,9 +321,7 @@ export default function SponsorshipItemDetailScreen() {
   return (
     <Screen scrollable>
       <View style={{ flexDirection: 'row', alignItems: 'center', marginTop: Spacing.md, marginBottom: Spacing.lg }}>
-        <TouchableOpacity onPress={() => router.back()} style={{ marginRight: Spacing.md }}>
-          <ArrowLeft size={22} color={Colors.textPrimary} strokeWidth={1.5} />
-        </TouchableOpacity>
+        <BackButton iconOnly style={{ marginRight: Spacing.md }} />
         <Text style={[Typography.screenTitle, { color: Colors.textPrimary, flex: 1 }]} numberOfLines={1}>
           {item.title}
         </Text>
@@ -411,6 +411,7 @@ export default function SponsorshipItemDetailScreen() {
                   avatarUrl={pledge.volunteer?.avatar_url}
                   fullName={pledge.volunteer?.full_name}
                   size="sm"
+                  zoomable
                 />
                 <View style={{ flex: 1, marginLeft: Spacing.md }}>
                   <Text style={[Typography.cardTitle, { color: Colors.textPrimary, fontSize: 14 }]}>

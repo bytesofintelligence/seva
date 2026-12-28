@@ -10,7 +10,7 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { useAuth } from '@/context/auth-context';
-import { Button, Input, PasswordInput, Card } from '@/components/ui';
+import { Button, Input, PasswordInput, Card, BackButton } from '@/components/ui';
 import { ThemedText } from '@/components/themed-text';
 import { Colors, Spacing } from '@/constants/design-tokens';
 import { haptics } from '@/lib/haptics';
@@ -73,11 +73,7 @@ export default function LoginScreen() {
     <SafeAreaView style={{ flex: 1, backgroundColor: Colors.cardBg }}>
       {/* Back Button */}
       <View style={{ paddingHorizontal: Spacing.lg, paddingVertical: Spacing.md }}>
-        <TouchableOpacity onPress={() => router.back()}>
-          <ThemedText style={{ color: Colors.primary, fontSize: 16 }}>
-            ← Back
-          </ThemedText>
-        </TouchableOpacity>
+        <BackButton />
       </View>
 
       <KeyboardAvoidingView
@@ -180,9 +176,7 @@ export default function LoginScreen() {
                       {error}
                     </ThemedText>
                   </View>
-                ) : (
-                  <View style={{ height: Spacing.md + 26 + Spacing.md + 8 }} />
-                )}
+                ) : null}
               </Card>
 
               {/* Forgot Password Link */}

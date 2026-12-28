@@ -10,6 +10,8 @@ import { Spacing, Colors, BorderRadius, Typography, Layout } from '@/constants/d
 import { labelForCategory } from '@/constants/sponsorship-categories';
 import { formatQuantity } from '@/lib/sponsorship-math';
 import { useAuth } from '@/context/auth-context';
+import { useTabRefresh } from '@/lib/tab-refresh';
+import { useAutoRefresh } from '@/hooks/use-auto-refresh';
 import { supabase } from '@/lib/supabase';
 import { haptics } from '@/lib/haptics';
 import { PledgeModal, PledgeableItem } from '@/components/PledgeModal';
@@ -162,10 +164,15 @@ function DonateScreen() {
 
   useFocusEffect(
     useCallback(() => {
-      setLoading(true);
+      // No spinner on reloads (loading starts true for the first one): the
+      // page keeps its content and scroll position and updates in place.
       fetchAll().finally(() => setLoading(false));
     }, [fetchAll])
   );
+
+  // Tap Donate again to refresh (pull-to-refresh is below).
+  useTabRefresh('donate', fetchAll);
+  useAutoRefresh(fetchAll);
 
   // Realtime: keep remaining amounts live for everyone watching this screen.
   //
@@ -329,7 +336,8 @@ function DonateScreen() {
     const progressPct = item.quantity_needed > 0 ? Math.min(1, item.quantity_pledged / item.quantity_needed) : 0;
     // One colour for every item (the old per-category colours meant nothing
     // to volunteers); the category is written on the badge instead.
-    const barColor = Colors.primary;
+    // Brand marigold for giving (teal stays for everything else).
+    const barColor = Colors.accent;
     const catPair = Colors.category.teal;
 
     return (
@@ -570,7 +578,8 @@ function DonateScreen() {
   };
 
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: Colors.pageBg }}>
+    // No bottom edge: the tab bar below already keeps clear of the gesture area.
+    <SafeAreaView style={{ flex: 1, backgroundColor: Colors.pageBg }} edges={['top', 'left', 'right']}>
       <ScrollView
         contentContainerStyle={{ paddingHorizontal: Layout.screenPaddingHorizontal, paddingBottom: Spacing.xxl }}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={handleRefresh} tintColor={Colors.primary} />}

@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { View, TouchableOpacity, StyleSheet, useColorScheme, Text, Keyboard, Platform } from 'react-native';
 import { usePathname, useRouter } from 'expo-router';
+import { requestTabRefresh } from '@/lib/tab-refresh';
 import { Colors } from '@/constants/theme';
 import { BorderRadius, Colors as Brand, Spacing } from '@/constants/design-tokens';
 
@@ -83,7 +84,11 @@ export default function CustomTabBar({ tabs, bottomInset = 0 }: CustomTabBarProp
                 styles.tabButton,
                 active && [styles.tabButtonActive, { backgroundColor: colors.primary }],
               ]}
-              onPress={() => router.push(tab.href as never)}
+              onPress={() =>
+                // Same tab: refresh it. Another tab: open it fresh (replace,
+                // so switching tabs doesn't pile up copies of each page).
+                active ? requestTabRefresh(tab.name) : router.replace(tab.href as never)
+              }
               activeOpacity={0.8}
             >
               <Icon

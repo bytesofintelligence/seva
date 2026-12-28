@@ -13,9 +13,9 @@ import {
   TextInput,
 } from 'react-native';
 import * as Clipboard from 'expo-clipboard';
-import { X, Copy, Check, Minus, Plus } from 'lucide-react-native';
+import { Copy, Check, Minus, Plus } from 'lucide-react-native';
 
-import { Button, Input } from '@/components/ui';
+import { Button, Input, CloseButton } from '@/components/ui';
 import { Spacing, Colors, BorderRadius, Typography } from '@/constants/design-tokens';
 import { supabase } from '@/lib/supabase';
 import { haptics } from '@/lib/haptics';
@@ -361,9 +361,7 @@ export function PledgeModal({ visible, item, onClose, onSuccess }: PledgeModalPr
           <Text style={[Typography.screenTitle, { color: Colors.textPrimary, flex: 1 }]}>
             {step === 1 ? 'Choose amount' : step === 2 ? 'Gift Aid' : 'Transfer details'}
           </Text>
-          <TouchableOpacity onPress={onClose} disabled={loading}>
-            <X size={22} color={Colors.textTertiary} strokeWidth={1.5} />
-          </TouchableOpacity>
+          <CloseButton onPress={onClose} disabled={loading} />
         </View>
 
         <ScrollView contentContainerStyle={{ padding: Spacing.lg, gap: Spacing.lg }}>

@@ -28,6 +28,7 @@ import {
 } from '@/components/DeliveryDetails';
 import { MAX_CUSTOM_TAGS } from '@/constants/requirements';
 import { FormHeader } from '@/components/FormHeader';
+import { PhotosEditor } from '@/components/OpportunityPhotos';
 import { CapacityFields, CapacityForm, capacityColumns, validateCapacity } from '@/components/CapacityFields';
 
 const EMPTY_CAPACITY: CapacityForm = { target: '', overflow: false, limit: '' };
@@ -70,6 +71,7 @@ export function PostOpportunityModal({
 }: PostOpportunityModalProps) {
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
+  const [photos, setPhotos] = useState<string[]>([]);
   const [type, setType] = useState<string | null>(null);
   const [location, setLocation] = useState('');
   const [startsAt, setStartsAt] = useState<Date>(new Date());
@@ -144,6 +146,7 @@ export function PostOpportunityModal({
       charity_id: charityId,
       title: title.trim(),
       description: description.trim() || null,
+      photos,
       type: type!.toLowerCase(),
       location: location.trim(),
       starts_at: startsAt.toISOString(),
@@ -171,6 +174,7 @@ export function PostOpportunityModal({
     const template = {
       title: title.trim(),
       description: description.trim() || null,
+      photos,
       location: location.trim(),
       type: type!.toLowerCase(),
       latitude: null,
@@ -244,7 +248,7 @@ export function PostOpportunityModal({
     // Parse the DATE-only string at local midnight, not `new Date(dateOnlyString)`
     // (which reads as UTC midnight and can render as the previous day).
     const endDateLabel = lastOccurrence?.occurrence_date
-      ? new Date(`${lastOccurrence.occurrence_date}T00:00:00`).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })
+      ? new Date(`${lastOccurrence.occurrence_date}T00:00:00`).toLocaleDateString('en-GB', { month: 'long', day: 'numeric', year: 'numeric' })
       : '';
     const cadenceLabel = recurrenceType === 'weekly' ? `every ${DAY_NAMES[recurrenceDayOfWeek]}` : 'every day';
 
@@ -325,6 +329,7 @@ export function PostOpportunityModal({
   const handleClose = () => {
     setTitle('');
     setDescription('');
+    setPhotos([]);
     setType(null);
     setLocation('');
     setStartsAt(new Date());
@@ -353,7 +358,7 @@ export function PostOpportunityModal({
   };
 
   const formatDate = () => {
-    return startsAt.toLocaleDateString('en-US', {
+    return startsAt.toLocaleDateString('en-GB', {
       weekday: 'long',
       year: 'numeric',
       month: 'long',
@@ -362,7 +367,7 @@ export function PostOpportunityModal({
   };
 
   const formatTime = () => {
-    return startsAt.toLocaleTimeString('en-US', {
+    return startsAt.toLocaleTimeString('en-GB', {
       hour: '2-digit',
       minute: '2-digit',
     });
@@ -474,6 +479,8 @@ export function PostOpportunityModal({
                   editable={!loading}
                 />
               </View>
+
+              <PhotosEditor charityId={charityId} photos={photos} onChange={setPhotos} disabled={loading} />
 
               {/* Type */}
               <View>
@@ -733,7 +740,7 @@ export function PostOpportunityModal({
                       }}
                     >
                       <ThemedText style={{ color: Colors.textPrimary }}>
-                        {templateTime.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' })}
+                        {templateTime.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}
                       </ThemedText>
                     </TouchableOpacity>
                   </View>
@@ -817,7 +824,7 @@ export function PostOpportunityModal({
                             }}
                           >
                             <ThemedText style={{ color: Colors.textPrimary, fontSize: 13 }}>
-                              {d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })} ✕
+                              {d.toLocaleDateString('en-GB', { month: 'short', day: 'numeric' })} ✕
                             </ThemedText>
                           </TouchableOpacity>
                         ))}

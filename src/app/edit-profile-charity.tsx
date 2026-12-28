@@ -3,7 +3,7 @@ import { View, ScrollView, TouchableOpacity, Alert, Linking } from 'react-native
 import { useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { Screen, Button, Input, Card } from '@/components/ui';
+import { Screen, Button, Input, Card, BackButton } from '@/components/ui';
 import { AvatarUpload } from '@/components/AvatarUpload';
 import { ThemedText } from '@/components/themed-text';
 import { Spacing, Colors, BorderRadius } from '@/constants/design-tokens';
@@ -352,11 +352,7 @@ function EditProfileCharityScreen() {
             marginBottom: Spacing.lg,
           }}
         >
-          <TouchableOpacity onPress={() => router.back()}>
-            <ThemedText style={{ color: Colors.primary, fontSize: 16 }}>
-              ← Back
-            </ThemedText>
-          </TouchableOpacity>
+          <BackButton />
           <ThemedText
             type="h3"
             style={{

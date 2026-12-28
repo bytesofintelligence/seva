@@ -107,7 +107,7 @@ export function FeaturedEventPanel({
     <Card padding="md" style={{ marginBottom: Spacing.lg }}>
       {/* Top row: Pinned tag + when + edit pencil */}
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: Spacing.sm }}>
-        <Tag label="📌 Pinned" color="coral" />
+        <Tag label="📌 Pinned" color="marigold" />
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: Spacing.md }}>
           <Text style={[Typography.meta, { color: Colors.textSecondary }]}>
             {relativeEventLabel(startsAt, date)}

@@ -1,11 +1,13 @@
 import { useEffect, useState, useMemo, useCallback } from 'react';
-import { View, TouchableOpacity, SectionList, ScrollView, Alert } from 'react-native';
+import { View, TouchableOpacity, SectionList, ScrollView, Alert, RefreshControl } from 'react-native';
 import { useRouter, useFocusEffect } from 'expo-router';
 
 import { Screen, Card, Button } from '@/components/ui';
 import { ThemedText } from '@/components/themed-text';
 import { Spacing, Colors, BorderRadius } from '@/constants/design-tokens';
 import { useAuth } from '@/context/auth-context';
+import { useTabRefresh } from '@/lib/tab-refresh';
+import { useAutoRefresh } from '@/hooks/use-auto-refresh';
 import { supabase } from '@/lib/supabase';
 import { haptics } from '@/lib/haptics';
 import {
@@ -75,7 +77,9 @@ function ScheduleScreen() {
   const fetchApplications = useCallback(async () => {
     if (!session?.user.id) return;
 
-    setLoading(true);
+    // No spinner on reloads: the page keeps showing what it has (and
+    // its scroll position) and updates in place. The first load still
+    // shows the spinner, since `loading` starts true.
     setError(null);
     try {
       // Join query: applications with opportunity details
@@ -125,6 +129,19 @@ function ScheduleScreen() {
       fetchApplications();
     }, [fetchApplications])
   );
+
+  // Tap Schedule again, or pull down, to refresh.
+  useTabRefresh('schedule', fetchApplications);
+  useAutoRefresh(fetchApplications);
+  const [refreshing, setRefreshing] = useState(false);
+  const onPullRefresh = async () => {
+    setRefreshing(true);
+    try {
+      await fetchApplications();
+    } finally {
+      setRefreshing(false);
+    }
+  };
 
   // Group applications into Upcoming and Past
   const groupedApplications = useMemo(() => {
@@ -299,7 +316,7 @@ function ScheduleScreen() {
       }
 
       // Otherwise show full date
-      return date.toLocaleDateString('en-US', {
+      return date.toLocaleDateString('en-GB', {
         month: 'short',
         day: 'numeric',
       });
@@ -312,7 +329,7 @@ function ScheduleScreen() {
     if (!dateString) return '';
     try {
       const date = new Date(dateString);
-      return date.toLocaleTimeString('en-US', {
+      return date.toLocaleTimeString('en-GB', {
         hour: '2-digit',
         minute: '2-digit',
         hour12: true,
@@ -881,6 +898,9 @@ function ScheduleScreen() {
           renderSectionHeader={renderSectionHeader}
           scrollEnabled={true}
           contentContainerStyle={{ paddingBottom: Spacing.xxl }}
+          refreshControl={
+            <RefreshControl refreshing={refreshing} onRefresh={onPullRefresh} tintColor={Colors.primary} colors={[Colors.primary]} />
+          }
         />
       ) : (
         renderEmptyState()

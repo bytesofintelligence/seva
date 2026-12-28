@@ -11,9 +11,8 @@ import {
   ScrollView,
 } from 'react-native';
 import DateTimePicker from '@react-native-community/datetimepicker';
-import { X } from 'lucide-react-native';
 
-import { Button, Input } from '@/components/ui';
+import { Button, Input, CloseButton } from '@/components/ui';
 import { Spacing, Colors, BorderRadius, Typography } from '@/constants/design-tokens';
 import { SPONSORSHIP_CATEGORIES } from '@/constants/sponsorship-categories';
 import { supabase } from '@/lib/supabase';
@@ -214,9 +213,7 @@ export function SponsorshipItemModal({
           <Text style={[Typography.screenTitle, { color: Colors.textPrimary, flex: 1 }]}>
             {isEditing ? 'Edit item' : duplicateFrom ? 'Duplicate item' : 'New item'}
           </Text>
-          <TouchableOpacity onPress={onClose} disabled={loading}>
-            <X size={22} color={Colors.textTertiary} strokeWidth={1.5} />
-          </TouchableOpacity>
+          <CloseButton onPress={onClose} disabled={loading} />
         </View>
 
         <ScrollView contentContainerStyle={{ padding: Spacing.lg, gap: Spacing.lg }}>

@@ -39,14 +39,14 @@ export function ReceivedTick() {
           width: 28,
           height: 28,
           borderRadius: BorderRadius.pill,
-          backgroundColor: Colors.primary,
+          backgroundColor: Colors.accent, // brand marigold for the thank-you moment
           alignItems: 'center',
           justifyContent: 'center',
         },
         animatedStyle,
       ]}
     >
-      <Check size={16} color={Colors.cardBg} strokeWidth={3} />
+      <Check size={16} color={Colors.primary} strokeWidth={3} />
     </Animated.View>
   );
 }
