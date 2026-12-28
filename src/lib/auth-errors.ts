@@ -45,6 +45,14 @@ export function isValidEmailCode(code: string): boolean {
 export const WRONG_EMAIL_CODE_MESSAGE =
   'That code is not correct or has expired. Check the latest email, or request a new one.';
 
+/**
+ * Email verification: the email's link and code are the same one-time key,
+ * so once the link has been opened (here or on another device) the code
+ * stops working, and Supabase won't send another email to a verified address.
+ */
+export const WRONG_VERIFY_CODE_MESSAGE =
+  "That code didn't work. If you already tapped the link in the email, you're verified: go back and log in. Otherwise check the latest email, or request a new code.";
+
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
 export function isValidEmail(email: string): boolean {

@@ -1,7 +1,28 @@
 import 'react-native-url-polyfill/auto';
+import * as ExpoCrypto from 'expo-crypto';
 import { createClient } from '@supabase/supabase-js';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { AppState, Platform } from 'react-native';
+
+// Supabase sign-in links use PKCE: the app proves it's the same phone that
+// asked for the email link. Its library needs WebCrypto (secure random
+// numbers + SHA-256), which React Native doesn't have, so without this it
+// warned "WebCrypto API is not supported" and fell back to Math.random and a
+// plain (unhashed) code. Supply both from expo-crypto before it's used.
+const g = globalThis as { crypto?: any };
+g.crypto = g.crypto ?? {};
+if (typeof g.crypto.getRandomValues !== 'function') {
+  g.crypto.getRandomValues = ExpoCrypto.getRandomValues;
+}
+if (!g.crypto.subtle) {
+  g.crypto.subtle = {
+    digest: (algorithm: string | { name: string }, data: BufferSource) =>
+      ExpoCrypto.digest(
+        (typeof algorithm === 'string' ? algorithm : algorithm.name) as ExpoCrypto.CryptoDigestAlgorithm,
+        data
+      ),
+  };
+}
 
 const supabaseUrl = process.env.EXPO_PUBLIC_SUPABASE_URL;
 const supabaseAnonKey = process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY;

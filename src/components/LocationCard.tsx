@@ -1,18 +1,24 @@
-import { View, TouchableOpacity, Image, Platform } from 'react-native';
+import { View, TouchableOpacity, Image } from 'react-native';
 import { ThemedText } from './themed-text';
 import { Card } from './ui';
 import { Spacing, Colors, BorderRadius } from '@/constants/design-tokens';
-import { openGoogleMaps, openAppleMaps, getStaticMapUrl } from '@/lib/maps';
+import { openGoogleMaps, getStaticMapUrl } from '@/lib/maps';
 
 interface LocationCardProps {
   location: string;
 }
 
+// "Where": tap anywhere on the card (or the map preview) to open Google Maps.
 export const LocationCard = ({ location }: LocationCardProps) => {
   const mapUrl = getStaticMapUrl(location, 400, 200);
 
   return (
-    <View style={{ gap: Spacing.md }}>
+    <TouchableOpacity
+      onPress={() => openGoogleMaps(location)}
+      activeOpacity={0.7}
+      accessibilityRole="link"
+      accessibilityLabel={`${location}. Open in Google Maps`}
+    >
       <Card shadow="sm" padding="lg">
         <ThemedText
           style={{
@@ -33,94 +39,26 @@ export const LocationCard = ({ location }: LocationCardProps) => {
         >
           📍 {location}
         </ThemedText>
-      </Card>
 
-      {/* Static Map (if API key configured) */}
-      {mapUrl && (
-        <TouchableOpacity onPress={() => openGoogleMaps(location)}>
-          <Card shadow="sm" padding="sm" style={{ overflow: 'hidden' }}>
-            <Image
-              source={{ uri: mapUrl }}
-              style={{
-                width: '100%',
-                height: 200,
-                borderRadius: BorderRadius.md,
-              }}
-            />
-            <View
-              style={{
-                padding: Spacing.md,
-                backgroundColor: Colors.primaryTintBg,
-              }}
-            >
-              <ThemedText
-                style={{
-                  color: Colors.primary,
-                  fontSize: 12,
-                  fontWeight: '600',
-                  textAlign: 'center',
-                }}
-              >
-                Tap to view full map
-              </ThemedText>
-            </View>
-          </Card>
-        </TouchableOpacity>
-      )}
-
-      {/* Buttons to open in maps */}
-      <View
-        style={{
-          flexDirection: 'row',
-          gap: Spacing.md,
-        }}
-      >
-        <TouchableOpacity
-          onPress={() => openGoogleMaps(location)}
-          style={{
-            flex: 1,
-            paddingVertical: Spacing.md,
-            paddingHorizontal: Spacing.md,
-            backgroundColor: Colors.primaryTintBg,
-            borderRadius: BorderRadius.md,
-            alignItems: 'center',
-          }}
-        >
-          <ThemedText
+        {/* Static map preview (only if a Maps API key is configured) */}
+        {mapUrl && (
+          <Image
+            source={{ uri: mapUrl }}
             style={{
-              color: Colors.primary,
-              fontWeight: '600',
-              fontSize: 13,
-            }}
-          >
-            Google Maps
-          </ThemedText>
-        </TouchableOpacity>
-
-        {Platform.OS === 'ios' && (
-          <TouchableOpacity
-            onPress={() => openAppleMaps(location)}
-            style={{
-              flex: 1,
-              paddingVertical: Spacing.md,
-              paddingHorizontal: Spacing.md,
-              backgroundColor: Colors.border,
+              width: '100%',
+              height: 180,
               borderRadius: BorderRadius.md,
-              alignItems: 'center',
+              marginTop: Spacing.md,
             }}
-          >
-            <ThemedText
-              style={{
-                color: Colors.textPrimary,
-                fontWeight: '600',
-                fontSize: 13,
-              }}
-            >
-              Apple Maps
-            </ThemedText>
-          </TouchableOpacity>
+          />
         )}
-      </View>
-    </View>
+
+        <View style={{ marginTop: Spacing.sm }}>
+          <ThemedText style={{ color: Colors.primary, fontSize: 13, fontWeight: '600' }}>
+            Open in Google Maps ›
+          </ThemedText>
+        </View>
+      </Card>
+    </TouchableOpacity>
   );
 };

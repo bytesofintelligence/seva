@@ -11,6 +11,7 @@ import { supabase } from '@/lib/supabase';
 import { generateMoreDates } from '@/lib/series';
 import { GenerateDatesSheet } from '@/components/GenerateDatesSheet';
 import { SevaBrand } from '@/components/SevaBrand';
+import { coordinatorCapacityLine } from '@/lib/capacity';
 import { useTabRefresh } from '@/lib/tab-refresh';
 import { useAutoRefresh } from '@/hooks/use-auto-refresh';
 import { timeOfDay } from '@/lib/greeting';
@@ -50,7 +51,14 @@ interface Opportunity {
   dropoff_location?: string | null;
   duration_minutes?: number | null;
   signups_paused?: boolean | null;
+  target_volunteers?: number | null;
+  max_volunteers?: number | null;
+  allow_overflow?: boolean | null;
   _applicationCount?: number;
+  /** People with a place (confirmed groups + offline places), from the counts view. */
+  _signedUp?: number;
+  /** Sign-ups waiting for the coordinator to accept or decline. */
+  _pendingReview?: number;
 }
 
 interface OpportunityWithCount extends Opportunity {
@@ -289,7 +297,7 @@ function CharityDashboardScreen() {
       // 12-week series would render 12 near-identical event cards.
       const { data: oppsData, error: oppsError } = await supabase
         .from('opportunities')
-        .select('id, title, status, type, location, created_at, starts_at, occurrence_date, series_id, requirements, custom_tags, delivery_mode, pickup_location, dropoff_location, duration_minutes, signups_paused')
+        .select('id, title, status, type, location, created_at, starts_at, occurrence_date, series_id, requirements, custom_tags, delivery_mode, pickup_location, dropoff_location, duration_minutes, signups_paused, target_volunteers, max_volunteers, allow_overflow')
         .eq('charity_id', charityData.id)
         .is('series_id', null)
         .order('created_at', { ascending: false });
@@ -298,23 +306,26 @@ function CharityDashboardScreen() {
         throw oppsError;
       }
 
-      // For each opportunity, count applications
+      // Signed-up numbers for every card in one go: places filled (the same
+      // count volunteers see), active sign-ups, and how many await review.
       if (oppsData && oppsData.length > 0) {
-        const oppsWithCounts = await Promise.all(
-          oppsData.map(async (opp) => {
-            const { count } = await supabase
-              .from('applications')
-              .select('id', { count: 'exact', head: true })
-              .eq('opportunity_id', opp.id);
+        const ids = oppsData.map((o) => o.id);
+        const [{ data: countRows }, { data: pendingRows }] = await Promise.all([
+          supabase.from('opportunity_volunteer_counts').select('id, volunteers_count, signups_count').in('id', ids),
+          supabase.from('applications').select('opportunity_id').in('opportunity_id', ids).eq('status', 'pending'),
+        ]);
+        const countsById = new Map((countRows ?? []).map((c) => [c.id, c]));
+        const pendingById = new Map<string, number>();
+        (pendingRows ?? []).forEach((r) => pendingById.set(r.opportunity_id, (pendingById.get(r.opportunity_id) ?? 0) + 1));
 
-            return {
-              ...opp,
-              _applicationCount: count || 0,
-            };
-          })
+        setOpportunities(
+          oppsData.map((opp) => ({
+            ...opp,
+            _applicationCount: Number(countsById.get(opp.id)?.signups_count ?? 0),
+            _signedUp: Number(countsById.get(opp.id)?.volunteers_count ?? 0),
+            _pendingReview: pendingById.get(opp.id) ?? 0,
+          }))
         );
-
-        setOpportunities(oppsWithCounts);
       } else {
         setOpportunities([]);
       }
@@ -709,10 +720,25 @@ function CharityDashboardScreen() {
             gap: Spacing.sm,
           }}
         >
-          <Text style={[Typography.meta, { color: Colors.textSecondary }]}>
-            {item._applicationCount}{' '}
-            {item._applicationCount === 1 ? 'application' : 'applications'}
-          </Text>
+          {/* Places filled against the target, e.g. "4 / 6 signed up · 2 to review" */}
+          <View style={{ flex: 1 }}>
+            <Text style={[Typography.meta, { color: Colors.textPrimary, fontWeight: '600' }]} numberOfLines={2}>
+              {coordinatorCapacityLine(
+                {
+                  target_volunteers: item.target_volunteers ?? null,
+                  max_volunteers: item.max_volunteers ?? null,
+                  allow_overflow: item.allow_overflow,
+                  signups_paused: item.signups_paused,
+                },
+                item._signedUp ?? 0
+              )}
+            </Text>
+            {(item._pendingReview ?? 0) > 0 && (
+              <Text style={[Typography.meta, { color: Colors.category.amber.text, fontWeight: '600', marginTop: 2 }]}>
+                {`${item._pendingReview} to review`}
+              </Text>
+            )}
+          </View>
 
           <View style={{ flexDirection: 'row', gap: Spacing.sm }}>
             <Button
@@ -1088,9 +1114,9 @@ function CharityDashboardScreen() {
           </View>
           <View style={{ flex: 1, backgroundColor: Colors.surfaceMuted, borderRadius: BorderRadius.sm, padding: Spacing.md }}>
             <Text style={[Typography.statNumber, { color: Colors.textPrimary }]}>
-              {opportunities.reduce((sum, o) => sum + o._applicationCount, 0)}
+              {opportunities.reduce((sum, o) => sum + (o._signedUp ?? 0), 0)}
             </Text>
-            <Text style={[Typography.meta, { color: Colors.textSecondary }]}>Total applications</Text>
+            <Text style={[Typography.meta, { color: Colors.textSecondary }]}>People signed up</Text>
           </View>
         </View>
 

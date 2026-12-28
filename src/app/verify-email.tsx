@@ -8,7 +8,7 @@ import { ThemedText } from '@/components/themed-text';
 import { useAuth } from '@/context/auth-context';
 import {
   EMAIL_CODE_MAX_LENGTH,
-  WRONG_EMAIL_CODE_MESSAGE,
+  WRONG_VERIFY_CODE_MESSAGE,
   cleanEmailCode,
   isValidEmail,
   isValidEmailCode,
@@ -94,7 +94,7 @@ export default function VerifyEmailScreen() {
       await haptics.success();
       // Deliberately identical wording whether or not the address exists —
       // a differing response would let anyone probe for registered emails.
-      setNotice(`If ${target} needs verifying, a new link is on its way. It expires shortly, so use it soon.`);
+      setNotice(`If ${target} needs verifying, a new email is on its way. It expires shortly, so use it soon. If you've already tapped a link in an earlier email, you're verified and no new email is sent: just log in.`);
       startCooldown();
     } catch (err) {
       logAuthError('resend-verification', err);
@@ -140,7 +140,7 @@ export default function VerifyEmailScreen() {
       setError(
         friendly.kind === 'network' || friendly.kind === 'rate_limited'
           ? friendly.message
-          : WRONG_EMAIL_CODE_MESSAGE,
+          : WRONG_VERIFY_CODE_MESSAGE,
       );
       await haptics.warning();
     } finally {

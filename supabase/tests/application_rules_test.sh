@@ -373,6 +373,35 @@ as $CARA authenticated "select generate_series_occurrences('$SERIES4', current_d
 is "select distinct array_to_string(photos, ',') from opportunities where series_id='$SERIES4';" "$CHARITY/a.jpg,$CHARITY/b.jpg" "...every week copies the photos, in order"
 
 echo
+echo "== AB. 040: approve charities from the Table Editor =="
+APPLICANT=f0000000-0000-0000-0000-000000000040
+"${P[@]}" -v ON_ERROR_STOP=1 -q -c "insert into auth.users (id, email, email_confirmed_at, raw_user_meta_data) values ('$APPLICANT','applicant@example.com',now(),'{\"role\":\"charity\",\"full_name\":\"Asha\",\"org_name\":\"Asha Food Bank\"}');" >/dev/null
+is "select organisation || '/' || email from pending_charity_applications where request_id=(select id from charity_access_requests where user_id='$APPLICANT');" "Asha Food Bank/applicant@example.com" "a new charity sign-up shows in pending_charity_applications"
+as $APPLICANT authenticated "update charity_access_requests set status='approved' where user_id='$APPLICANT' returning id;" DENY "the applicant can't approve themselves"
+as $APPLICANT authenticated "select * from pending_charity_applications;" DENY "app users can't read the pending list"
+is "select role from profiles where id='$APPLICANT';" volunteer "...still a volunteer account"
+"${P[@]}" -q -c "update charity_access_requests set status='approved' where user_id='$APPLICANT';" >/dev/null
+is "select role from profiles where id='$APPLICANT';" charity "changing status to approved in the Table Editor makes them a coordinator"
+is "select count(*) from pending_charity_applications where request_id=(select id from charity_access_requests where user_id='$APPLICANT');" 0 "...and they leave the pending list"
+is "select (reviewed_at is not null)::text from charity_access_requests where user_id='$APPLICANT';" true "...with the review time recorded"
+
+echo
+echo "== AC. 041: undo a rejected sign-up =="
+O_UNDO=e0000000-0000-0000-0000-000000000045
+"${P[@]}" -v ON_ERROR_STOP=1 -q -c "insert into opportunities (id, charity_id, title, signup_mode, target_volunteers, status) values ('$O_UNDO','$CHARITY','Undo test','review',1,'active');" >/dev/null
+und="opportunity_id='$O_UNDO'"
+as $V51  authenticated "$(apply $V51 $O_UNDO pending 1)" ALLOW "volunteer A applies (review mode, 1 place)"
+as $V52  authenticated "$(apply $V52 $O_UNDO pending 1)" ALLOW "volunteer B applies"
+as $CARA authenticated "update applications set status='rejected' where $und and volunteer_id='$V51' returning id;" ALLOW "coordinator rejects A (by mistake)"
+as $V51  authenticated "update applications set status='pending' where $und and volunteer_id='$V51' returning id;" DENY  "A can't un-reject themselves"
+as $CARA authenticated "update applications set status='approved' where $und and volunteer_id='$V52' returning id;" ALLOW "coordinator accepts B (session now full)"
+as $CARA authenticated "update applications set status='pending' where $und and volunteer_id='$V51' returning id;" ALLOW "coordinator undoes A's rejection, even though it's full"
+is "$(status_of $V51 $O_UNDO)" pending "...A is waiting for review again"
+as $CARA authenticated "update applications set status='approved' where $und and volunteer_id='$V51' returning id;" DENY  "...but accepting A still respects the limit"
+as $CARA authenticated "update applications set status='pending' where $und and volunteer_id='$V52' returning id;" DENY  "coordinator can't send an ACCEPTED sign-up back to pending"
+as $DAN  authenticated "update applications set status='rejected' where $und and volunteer_id='$V51' returning id;" ZERO  "another charity can't touch it"
+
+echo
 echo "== U. role and profile privacy re-check (025/027/028) =="
 as $V2 authenticated "insert into profiles (id, role, full_name) values ('$V2','volunteer','x') on conflict (id) do update set role='charity' returning id;" DENY "upsert trick: insert as volunteer, conflict-update to charity"
 as $V2 authenticated "select role from profiles where id='$V2' and role='volunteer';" ALLOW "...role is still volunteer"

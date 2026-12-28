@@ -32,7 +32,9 @@ const validateVolunteer = (f: VolunteerForm) =>
     ? "add your full name"
     : !isValidPhone(f.phone)
       ? "add a valid phone number so charities can reach you"
-      : null;
+      : !f.location.trim()
+        ? "add your location, e.g. Harrow, London"
+        : null;
 
 interface VolunteerProfile {
   id: string;
@@ -315,8 +317,9 @@ export default function EditProfileVolunteerScreen() {
 
           {/* Location */}
           <Input
-            label="Location (optional)"
-            placeholder="e.g., Harrow, London"
+            label="Location *"
+            placeholder="e.g. Harrow, London"
+            helperText="Your area, so charities nearby know where you are."
             value={location}
             onChangeText={setLocation}
           />

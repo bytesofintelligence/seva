@@ -98,6 +98,11 @@ export default function OnboardingProfileVolunteerScreen() {
       return;
     }
 
+    if (!location.trim()) {
+      Alert.alert('Required', 'Please enter your location, e.g. Harrow, London');
+      return;
+    }
+
     try {
       setSaving(true);
       await haptics.medium();
@@ -257,8 +262,9 @@ export default function OnboardingProfileVolunteerScreen() {
 
           {/* Location */}
           <Input
-            label="Location (optional)"
-            placeholder="e.g., Harrow, London"
+            label="Location *"
+            placeholder="e.g. Harrow, London"
+            helperText="Your area, so charities nearby know where you are."
             value={location}
             onChangeText={setLocation}
           />

@@ -8,6 +8,7 @@ import { AuthProvider, useAuth } from '@/context/auth-context';
 import { loadFonts } from '@/lib/fonts';
 import { supabase } from '@/lib/supabase';
 import { logAuthError } from '@/lib/auth-errors';
+import { shouldWaitForApproval } from '@/lib/charity-application';
 
 SplashScreen.preventAutoHideAsync();
 
@@ -47,6 +48,13 @@ function RootLayout() {
   const routeSignedInUser = useCallback(
     async (userId: string, userRole: 'volunteer' | 'charity') => {
       try {
+        // Applied to be a charity coordinator and not approved yet: wait on
+        // the approval screen, not volunteer onboarding or Browse.
+        if (userRole === 'volunteer' && (await shouldWaitForApproval(userId))) {
+          router.replace('/charity-pending');
+          return;
+        }
+
         const { data: profile, error: profileError } = await supabase
           .from('profiles')
           .select('profile_completed')

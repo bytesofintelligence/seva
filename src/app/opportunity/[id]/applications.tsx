@@ -18,6 +18,8 @@ interface Application {
   id: string;
   status: ApplicationStatus;
   cover_letter: string | null;
+  /** The volunteer's answer to the opportunity's "additional information" question. */
+  additional_info: string | null;
   applied_at: string;
   volunteer_id: string;
   party_size: number;
@@ -42,6 +44,7 @@ interface Opportunity {
   offline_signups: number | null;
   signup_mode: 'review' | 'auto_confirm';
   requirements: string[] | null;
+  additional_info_prompt: string | null;
 }
 
 interface OpportunityStats {
@@ -72,7 +75,7 @@ function ApplicationsScreen() {
       // Fetch opportunity data
       const { data: oppData, error: oppError } = await supabase
         .from('opportunities')
-        .select('id, title, target_volunteers, max_volunteers, allow_overflow, signups_paused, offline_signups, signup_mode, requirements')
+        .select('id, title, target_volunteers, max_volunteers, allow_overflow, signups_paused, offline_signups, signup_mode, requirements, additional_info_prompt')
         .eq('id', opportunityId)
         .single();
 
@@ -101,6 +104,7 @@ function ApplicationsScreen() {
           id,
           status,
           cover_letter,
+          additional_info,
           applied_at,
           volunteer_id,
           party_size,
@@ -143,7 +147,8 @@ function ApplicationsScreen() {
     }, [fetchData])
   );
 
-  const handleUpdateStatus = async (appId: string, newStatus: Extract<ApplicationStatus, 'approved' | 'rejected'>) => {
+  // 'pending' = undo a rejection made by mistake (migration 041).
+  const handleUpdateStatus = async (appId: string, newStatus: Extract<ApplicationStatus, 'approved' | 'rejected' | 'pending'>) => {
     if (!opportunity) return;
 
     setUpdatingId(appId);
@@ -191,11 +196,15 @@ function ApplicationsScreen() {
 
       // Success feedback
       await haptics.success();
-      const action = newStatus === 'approved' ? 'Approved' : 'Rejected';
-      Alert.alert(
-        '✓ Success',
-        `Application ${action.toLowerCase()}${newStatus === 'approved' ? ' • Spot filled' : ''}`
-      );
+      if (newStatus === 'pending') {
+        Alert.alert('Rejection undone', 'This sign-up is waiting for your review again. You can accept or decline it below.');
+      } else {
+        const action = newStatus === 'approved' ? 'Approved' : 'Rejected';
+        Alert.alert(
+          '✓ Success',
+          `Application ${action.toLowerCase()}${newStatus === 'approved' ? ' • Spot filled' : ''}`
+        );
+      }
     } catch (err: any) {
       console.error('Error updating application:', err);
 
@@ -412,8 +421,9 @@ function ApplicationsScreen() {
           </View>
         )}
 
-        {/* Cover Letter */}
-        {item.cover_letter && (
+        {/* Their answer to the opportunity's question (saved as additional_info;
+            older sign-ups may have it in cover_letter) */}
+        {!!(item.additional_info?.trim() || item.cover_letter?.trim()) && (
           <View
             style={{
               backgroundColor: Colors.surfaceMuted,
@@ -426,19 +436,33 @@ function ApplicationsScreen() {
               style={{
                 color: Colors.textSecondary,
                 fontSize: 12,
-                marginBottom: Spacing.sm,
+                fontWeight: '600',
+                marginBottom: Spacing.xs,
               }}
             >
-              WHY THEY'RE INTERESTED
+              ADDITIONAL INFORMATION
             </ThemedText>
+            {!!opportunity?.additional_info_prompt?.trim() && (
+              <ThemedText
+                style={{
+                  color: Colors.textSecondary,
+                  fontSize: 13,
+                  fontStyle: 'italic',
+                  marginBottom: Spacing.sm,
+                }}
+              >
+                {opportunity.additional_info_prompt}
+              </ThemedText>
+            )}
             <ThemedText
+              selectable
               style={{
                 color: Colors.textPrimary,
                 fontSize: 14,
                 lineHeight: 20,
               }}
             >
-              {item.cover_letter}
+              {item.additional_info?.trim() || item.cover_letter}
             </ThemedText>
           </View>
         )}
@@ -491,6 +515,28 @@ function ApplicationsScreen() {
                   ? '✓ Manually approved'
                   : '✗ Application rejected'}
             </ThemedText>
+          </View>
+        )}
+
+        {/* Rejected by mistake? Put it back to "waiting for review". */}
+        {item.status === 'rejected' && (
+          <View style={{ marginTop: Spacing.sm }}>
+            <Button
+              label={isUpdating ? 'Undoing…' : 'Undo reject'}
+              onPress={() =>
+                Alert.alert(
+                  'Undo this rejection?',
+                  `${item.profiles?.full_name || 'This volunteer'}'s sign-up will go back to waiting for your review, and they'll see it as pending again.`,
+                  [
+                    { text: 'Cancel', style: 'cancel' },
+                    { text: 'Undo reject', onPress: () => handleUpdateStatus(item.id, 'pending') },
+                  ]
+                )
+              }
+              disabled={isUpdating}
+              variant="ghost"
+              size="sm"
+            />
           </View>
         )}
       </Card>

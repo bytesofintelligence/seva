@@ -346,9 +346,12 @@ function HomeScreen() {
   const formatDateTime = (isoString: string | null) => {
     if (!isoString) return { date: "", time: "" };
     const date = new Date(isoString);
+    // e.g. "Sat 9 Jan"
     const dateStr = date.toLocaleDateString("en-GB", {
+      weekday: "short",
       month: "short",
       day: "numeric",
+      timeZone: "Europe/London",
     });
     const timeStr = date.toLocaleTimeString("en-GB", {
       hour: "2-digit",

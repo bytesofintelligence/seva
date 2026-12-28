@@ -633,7 +633,7 @@ export function ApplicationModal({
                       marginBottom: Spacing.md,
                     }}
                   >
-                    Tell them about yourself *
+                    Additional information required *
                   </ThemedText>
                   {additionalInfoPrompt && (
                     <ThemedText

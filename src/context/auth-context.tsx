@@ -42,6 +42,8 @@ interface AuthContextType {
   roleLoading: boolean;
   profileRefreshToken: number;
   markProfileUpdated: () => void;
+  /** Re-read the role (e.g. after the SEVA team approves a charity account). */
+  refreshRole: () => Promise<void>;
   signUp: (
     email: string,
     password: string,
@@ -336,6 +338,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     [],
   );
 
+  const refreshRole = useCallback(async () => {
+    const userId = activeUserIdRef.current;
+    if (userId) await fetchUserRole(userId, 1);
+  }, [fetchUserRole]);
+
   const user = session?.user ?? null;
   const emailVerified = Boolean(user?.email_confirmed_at);
 
@@ -351,6 +358,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         roleLoading,
         profileRefreshToken,
         markProfileUpdated,
+        refreshRole,
         signUp,
         signIn,
         signOut,

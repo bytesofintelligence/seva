@@ -219,10 +219,13 @@ export default function OpportunityDetailScreen() {
     if (!dateString) return 'Date TBD';
     try {
       const date = new Date(dateString);
+      // e.g. "Saturday 9 January 2027"
       const options: Intl.DateTimeFormatOptions = {
+        weekday: 'long',
         month: 'long',
         day: 'numeric',
         year: 'numeric',
+        timeZone: 'Europe/London',
       };
       return date.toLocaleDateString('en-GB', options);
     } catch {
@@ -249,6 +252,8 @@ export default function OpportunityDetailScreen() {
   // Never the target or the limit itself (lib/capacity.ts).
   const availability = opportunity ? volunteerAvailability(opportunity, volunteersCount) : null;
   const canSignUp = availability?.state === 'open';
+  // The Availability card doubles as a shortcut to Offer to Help.
+  const canOfferFromAvailability = canSignUp && !userApplicationStatus && role !== 'charity';
 
   // Loading state
   if (loading) {
@@ -418,63 +423,77 @@ export default function OpportunityDetailScreen() {
             {/* Spots Available: spots left / "All welcome" / "Full" / paused,
                 plus how many have signed up. Never the target itself. */}
             {availability && (
-              <Card
-                shadow="sm"
-                padding="lg"
-                backgroundColor={canSignUp ? Colors.primaryTintBg : Colors.surfaceMuted}
+              // Tap to go straight to Offer to Help (when they can sign up).
+              <TouchableOpacity
+                onPress={() => setShowApplicationModal(true)}
+                disabled={!canOfferFromAvailability}
+                activeOpacity={0.7}
+                accessibilityRole={canOfferFromAvailability ? 'button' : undefined}
+                accessibilityHint={canOfferFromAvailability ? 'Opens Offer to Help' : undefined}
               >
-                <ThemedText
-                  style={{
-                    color: canSignUp ? Colors.primary : Colors.textSecondary,
-                    fontSize: 12,
-                    marginBottom: Spacing.sm,
-                    fontWeight: '600',
-                  }}
+                <Card
+                  shadow="sm"
+                  padding="lg"
+                  backgroundColor={canSignUp ? Colors.primaryTintBg : Colors.surfaceMuted}
                 >
-                  AVAILABILITY
-                </ThemedText>
-                <ThemedText
-                  style={{
-                    color: canSignUp ? availability.color : Colors.textPrimary,
-                    fontSize: 18,
-                    fontWeight: '600',
-                  }}
-                >
-                  {availability.label}
-                </ThemedText>
-
-                {/* Progress toward the limit (only when there is one) */}
-                {canSignUp && availability.progress !== null && (
-                  <View
+                  <ThemedText
                     style={{
-                      height: 8,
-                      borderRadius: 4,
-                      backgroundColor: Colors.cardBg,
-                      marginTop: Spacing.md,
-                      overflow: 'hidden',
+                      color: canSignUp ? Colors.primary : Colors.textSecondary,
+                      fontSize: 12,
+                      marginBottom: Spacing.sm,
+                      fontWeight: '600',
                     }}
                   >
+                    AVAILABILITY
+                  </ThemedText>
+                  <ThemedText
+                    style={{
+                      color: canSignUp ? availability.color : Colors.textPrimary,
+                      fontSize: 18,
+                      fontWeight: '600',
+                    }}
+                  >
+                    {availability.label}
+                  </ThemedText>
+
+                  {/* Progress toward the limit (only when there is one) */}
+                  {canSignUp && availability.progress !== null && (
                     <View
                       style={{
-                        height: '100%',
-                        width: `${availability.progress * 100}%`,
+                        height: 8,
                         borderRadius: 4,
-                        backgroundColor: Colors.accent, // progress bars are marigold on the volunteer side
+                        backgroundColor: Colors.cardBg,
+                        marginTop: Spacing.md,
+                        overflow: 'hidden',
                       }}
-                    />
-                  </View>
-                )}
+                    >
+                      <View
+                        style={{
+                          height: '100%',
+                          width: `${availability.progress * 100}%`,
+                          borderRadius: 4,
+                          backgroundColor: Colors.accent, // progress bars are marigold on the volunteer side
+                        }}
+                      />
+                    </View>
+                  )}
 
-                <ThemedText
-                  style={{
-                    color: Colors.textSecondary,
-                    fontSize: 13,
-                    marginTop: Spacing.sm,
-                  }}
-                >
-                  {availability.message}
-                </ThemedText>
-              </Card>
+                  <ThemedText
+                    style={{
+                      color: Colors.textSecondary,
+                      fontSize: 13,
+                      marginTop: Spacing.sm,
+                    }}
+                  >
+                    {availability.message}
+                  </ThemedText>
+                  {canOfferFromAvailability && (
+                    <ThemedText style={{ color: Colors.primary, fontSize: 13, fontWeight: '600', marginTop: Spacing.sm }}>
+                      Tap to offer to help ›
+                    </ThemedText>
+                  )}
+                </Card>
+              </TouchableOpacity>
             )}
           </View>
 
