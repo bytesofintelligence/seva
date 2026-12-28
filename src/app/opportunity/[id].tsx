@@ -18,6 +18,7 @@ import { useAuth } from '@/context/auth-context';
 import { supabase } from '@/lib/supabase';
 import { ACTIVE_STATUSES } from '@/types/status';
 import { volunteerAvailability } from '@/lib/capacity';
+import { addOpportunityToCalendar } from '@/lib/calendar';
 
 interface Opportunity {
   id: string;
@@ -78,6 +79,7 @@ export default function OpportunityDetailScreen() {
   const [error, setError] = useState<string | null>(null);
   const [showApplicationModal, setShowApplicationModal] = useState(false);
   const [userApplicationStatus, setUserApplicationStatus] = useState<string | null>(null);
+  const [userPartySize, setUserPartySize] = useState(1);
 
   useEffect(() => {
     if (id) {
@@ -97,7 +99,7 @@ export default function OpportunityDetailScreen() {
     try {
       const { data: appData } = await supabase
         .from('applications')
-        .select('status')
+        .select('status, party_size')
         .eq('volunteer_id', session.user.id)
         .eq('opportunity_id', id);
 
@@ -107,6 +109,7 @@ export default function OpportunityDetailScreen() {
         // If cancelled/rejected, treat as no application (show "Apply to help")
         if (ACTIVE_STATUSES.includes(status)) {
           setUserApplicationStatus(status);
+          setUserPartySize(appData[0].party_size ?? 1);
         } else {
           setUserApplicationStatus(null);
         }
@@ -580,6 +583,21 @@ export default function OpportunityDetailScreen() {
               {"This is how volunteers see this opportunity. Charity accounts can't sign up."}
             </ThemedText>
           )
+        ) : (userApplicationStatus === 'confirmed' || userApplicationStatus === 'approved') &&
+          !!opportunity?.starts_at &&
+          new Date(opportunity.starts_at) > new Date() ? (
+          // Confirmed and still ahead: offer to put it in their calendar.
+          <View style={{ gap: Spacing.sm }}>
+            <ThemedText style={{ color: Colors.primary, textAlign: 'center', fontWeight: '600' }}>
+              {"✓ You're confirmed"}
+            </ThemedText>
+            <Button
+              label="📅 Add to calendar"
+              onPress={() => addOpportunityToCalendar(opportunity!.id, userPartySize)}
+              variant="primary"
+              size="lg"
+            />
+          </View>
         ) : (
           <Button
             label={

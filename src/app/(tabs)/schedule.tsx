@@ -14,6 +14,7 @@ import {
   PAST_STATUSES,
 } from '@/types/status';
 import { withRoleGuard } from '@/components/auth/RoleGate';
+import { addOpportunityToCalendar } from '@/lib/calendar';
 import { CapacityRow, capacityLimit, groupSizeHint, maxGroupSize } from '@/lib/capacity';
 
 // Statuses whose group already holds places in volunteers_count.
@@ -355,6 +356,11 @@ function ScheduleScreen() {
 
     const canEdit = ['pending', 'confirmed', 'approved'].includes(item.status);
     const canWithdraw = ['pending', 'confirmed', 'approved'].includes(item.status);
+    // Only once their place is confirmed, and only for sessions still ahead.
+    const canAddToCalendar =
+      ['confirmed', 'approved'].includes(item.status) &&
+      !!item.opportunities?.starts_at &&
+      new Date(item.opportunities.starts_at) > new Date();
 
     return (
       <View style={{ marginBottom: Spacing.md }}>
@@ -473,6 +479,26 @@ function ScheduleScreen() {
                   : `${item.party_size} people (you + ${item.party_size - 1})`}
               </ThemedText>
             </View>
+
+            {canAddToCalendar && (
+              <TouchableOpacity
+                onPress={() => addOpportunityToCalendar(item.opportunities!.id, item.party_size)}
+                accessibilityRole="button"
+                style={{
+                  paddingHorizontal: Spacing.md,
+                  paddingVertical: Spacing.sm,
+                  borderRadius: BorderRadius.md,
+                  borderWidth: 1,
+                  borderColor: Colors.primary,
+                  alignItems: 'center',
+                  marginBottom: Spacing.sm,
+                }}
+              >
+                <ThemedText style={{ color: Colors.primary, fontSize: 12, fontWeight: '600' }}>
+                  📅 Add to calendar
+                </ThemedText>
+              </TouchableOpacity>
+            )}
 
             {/* Action Buttons */}
             {(canEdit || canWithdraw) && (

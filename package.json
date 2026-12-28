@@ -9,6 +9,7 @@
     "@react-native-community/datetimepicker": "9.2.1",
     "@supabase/supabase-js": "^2.108.2",
     "expo": "~58.1.5",
+    "expo-calendar": "~58.0.8",
     "expo-clipboard": "~58.0.4",
     "expo-constants": "~58.0.16",
     "expo-dev-client": "~58.0.23",

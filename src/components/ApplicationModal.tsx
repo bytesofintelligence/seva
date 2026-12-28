@@ -17,6 +17,7 @@ import { haptics } from '@/lib/haptics';
 import { useAuth } from '@/context/auth-context';
 import { ApplicationStatus } from '@/types/status';
 import { isValidPhone } from '@/lib/phone';
+import { addOpportunityToCalendar } from '@/lib/calendar';
 import { Requirement, missingRequirements } from '@/constants/requirements';
 import {
   CapacityRow,
@@ -331,15 +332,19 @@ export function ApplicationModal({
         throw new Error('Your sign-up could not be saved. Please try again.');
       }
 
-      setApplicationStatus(savedRows[0].status as ApplicationStatus);
+      const savedStatus = savedRows[0].status as ApplicationStatus;
+      setApplicationStatus(savedStatus);
       setState('success');
       await haptics.success();
 
-      // Auto-close and navigate after 2 seconds
-      setTimeout(() => {
-        onSuccess();
-        handleClose();
-      }, 2000);
+      // Confirmed straight away: stay open so they can add it to their
+      // calendar, then tap Done. Pending: close and go to Schedule.
+      if (savedStatus !== 'confirmed') {
+        setTimeout(() => {
+          onSuccess();
+          handleClose();
+        }, 2000);
+      }
     } catch (err: any) {
       console.error('Error submitting application:', err);
       // P0001 = capacity / pause rules in the database (029, 036); their
@@ -748,8 +753,8 @@ export function ApplicationModal({
                 }}
               >
                 {applicationStatus === 'confirmed'
-                  ? 'You\'re all set for this opportunity. Check your schedule for details.'
-                  : 'The charity will review your offer soon.'}
+                  ? 'You\'re all set. Add it to your calendar so you don\'t forget.'
+                  : 'The charity will review your offer soon. Once you\'re confirmed you can add it to your calendar from Schedule.'}
               </ThemedText>
             </View>
           )}
@@ -839,6 +844,34 @@ export function ApplicationModal({
             <Button
               label="Cancel"
               onPress={handleClose}
+              variant="ghost"
+              size="lg"
+            />
+          </View>
+        )}
+
+        {state === 'success' && applicationStatus === 'confirmed' && (
+          <View
+            style={{
+              paddingHorizontal: Spacing.lg,
+              paddingVertical: Spacing.lg,
+              gap: Spacing.md,
+              borderTopWidth: 1,
+              borderTopColor: Colors.surfaceMuted,
+            }}
+          >
+            <Button
+              label="📅 Add to calendar"
+              onPress={() => addOpportunityToCalendar(opportunityId, partySize)}
+              variant="primary"
+              size="lg"
+            />
+            <Button
+              label="Done"
+              onPress={() => {
+                onSuccess();
+                handleClose();
+              }}
               variant="ghost"
               size="lg"
             />
