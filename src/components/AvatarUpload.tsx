@@ -1,7 +1,7 @@
 import { File } from "expo-file-system";
 import * as ImagePicker from "expo-image-picker";
 import { useState } from "react";
-import { ActivityIndicator, Alert, TouchableOpacity, View } from "react-native";
+import { ActivityIndicator, TouchableOpacity, View } from "react-native";
 
 import { AvatarDisplay } from "@/components/AvatarDisplay";
 import { ThemedText } from "@/components/themed-text";
@@ -27,23 +27,11 @@ export function AvatarUpload({
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const requestPermission = async () => {
-    const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync();
-    if (status !== "granted") {
-      Alert.alert(
-        "Permission needed",
-        "SEVA needs access to your photo library to upload a profile picture.",
-      );
-      return false;
-    }
-    return true;
-  };
-
   const pickImage = async () => {
     try {
       setError(null);
-      const hasPermission = await requestPermission();
-      if (!hasPermission) return;
+      // The system photo picker needs no library permission (iOS 14+ and
+      // Android), so there's no "allow access to your photos?" prompt.
 
       const result = await ImagePicker.launchImageLibraryAsync({
         mediaTypes: ["images"],

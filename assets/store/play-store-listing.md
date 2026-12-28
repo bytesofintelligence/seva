@@ -13,33 +13,35 @@ Like the marigolds in a welcome garland, every volunteer is a petal. Many petals
 
 FOR VOLUNTEERS
 
-• Browse opportunities: see what charities need help with, when and where, and search or filter for the kind of help you want to give.
-• Sign up in a tap: offer to help, and get confirmed by the charity's coordinator.
-• Your schedule in one place: see what you've signed up for, what's confirmed and what's coming up next.
+• Browse opportunities: see what charities need help with, when and where, with photos, what to bring and what's needed. Search, or filter by things like "no heavy lifting" or "speaks Gujarati".
+• Sign up in a tap: offer to help, bring friends or family along, and get confirmed by the charity's coordinator.
+• Your schedule in one place: see what's confirmed and coming up, and add sessions to your phone's calendar.
 • Your SEVA ID: a volunteer card with your photo and ID number, to show when you arrive.
-• Sponsor what's needed: charities list what they need, from food to essentials. Pledge towards an item and pay the charity directly by bank transfer, with Gift Aid if you're a UK taxpayer.
+• Sponsor what's needed: charities list what they need, from meals to winter coats and school supplies. Give any amount and pay the charity directly by bank transfer, with Gift Aid if you're a UK taxpayer.
 
 FOR CHARITIES
 
-• Post opportunities: one-off events or regular weekly sessions, with the number of volunteers you need.
-• Manage sign-ups: approve volunteers and see at a glance how close each session is to its target.
-• Featured events: put your flagship event front and centre.
-• Your volunteers: keep track of the people who show up for you.
-• Sponsorship: list what you need and follow pledges through to "received". Your bank details are shown only to supporters who have pledged.
+• Post opportunities: one-off events or weekly sessions, with photos, requirements, delivery routes, and either a fixed number of places or "extra hands welcome".
+• Manage sign-ups: approve volunteers, see who's coming at a glance, pause sign-ups, and note people who signed up by phone.
+• Pin what matters: put your most important session at the top for everyone.
+• Your volunteers: see their skills and keep track of the people who show up for you.
+• Sponsorship: list what you need, with photos and why it helps, and follow pledges through to "received". Your bank details are shown only to supporters who have pledged.
 
 SAFE BY DESIGN
 
 • Charities are checked and approved before they can post.
 • Volunteers' details are shared only with the charities they sign up to help.
-• You can delete your account at any time.
+• Report anything that isn't right. Volunteers can hide a charity, and charities can block a volunteer.
+• You can delete your account at any time, in the app.
 
 SEVA is new, and we're building it with the people who use it. If something could be better, tell us. Your feedback shapes what comes next.
 
 ## Other listing fields
 - Category: Social (alternative: Lifestyle)
-- Contact email: TODO
-- Privacy policy URL: TODO
-- Account deletion URL (Data safety form): TODO
+- Contact email: seva.app108@gmail.com
+- Website: https://sites.google.com/view/seva-app108/home
+- Privacy policy URL: https://sites.google.com/view/seva-app108/privacy-policy
+- Account deletion URL (Data safety form): https://sites.google.com/view/seva-app108/delete-your-account
 - App icon: assets/store/play-store-icon-512.png
 - Feature graphic: assets/Play Store banner.png
 - Phone screenshots: TODO, 2 to 8 at 9:16 (e.g. 1080x1920)

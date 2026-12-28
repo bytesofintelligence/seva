@@ -51,13 +51,15 @@
         "expo-calendar",
         {
           "writeOnlyAccess": true,
-          "writeOnlyCalendarPermission": "SEVA adds the volunteering sessions you sign up for to your calendar. It never reads your other events."
+          "writeOnlyCalendarPermission": "SEVA adds the volunteering sessions you sign up for to your calendar. It never reads your other events.",
+          "calendarPermission": "SEVA adds the volunteering sessions you sign up for to your calendar. It never reads your other events.",
+          "remindersPermission": false
         }
       ],
       [
         "expo-image-picker",
         {
-          "photosPermission": "SEVA uses your photo library so you can choose a profile picture.",
+          "photosPermission": "SEVA lets you choose photos for your profile, your charity logo, and opportunities or items you post.",
           "cameraPermission": false,
           "microphonePermission": false
         }

@@ -13,13 +13,13 @@ Everything below lives under **Play Console → your app → Policy and programs
 - Name: Volunteer account
 - Username: seva.app108+review.volunteer@gmail.com
 - Password: (the one you set)
-- Any other information: "Sign in on the welcome screen with 'Already have an account? Sign in'. Browse tab: opportunities from charities; tap one and 'Offer to Help' to sign up. Schedule tab: sign-ups. Donate tab: sponsor items listed by charities (payment happens by bank transfer outside the app; no money is taken in the app)."
+- Any other information: "Sign in on the welcome screen with 'Already have an account? Sign in'. Browse tab: opportunities from charities; tap one and 'Offer to Help' to sign up. Schedule tab: sign-ups. Donate tab: sponsor items listed by charities; tap one for details (payment happens by bank transfer outside the app; no money is taken in the app). Schedule: confirmed sessions can be added to the calendar. Account deletion: profile picture (top right) > Delete account."
 
 **2. Charity coordinator**
 - Name: Charity coordinator account
 - Username: seva.app108+review.charity@gmail.com
 - Password: (the one you set)
-- Any other information: "This account is pre-approved as a charity coordinator (new charity accounts are reviewed by us before they can post). Dashboard: post and manage volunteer opportunities and approve sign-ups. Sponsors tab: list items for supporters to sponsor."
+- Any other information: "This account is pre-approved as a charity coordinator (new charity accounts wait on an approval screen until we review them). Dashboard: post and manage volunteer opportunities (the + button), see sign-ups and approve them. Sponsors tab: list items for supporters to sponsor. Please don't use Delete account on this demo account: it permanently deletes the demo charity."
 
 ## Ads
 - **No**, my app does not contain ads.
@@ -33,8 +33,8 @@ Everything below lives under **Play Console → your app → Policy and programs
   - Users interact or exchange content (text, images)? **Yes**
   - Is shared, user-generated content the primary source of content? **Yes**
   - Public sharing of nudity? **No**. Graphic violence? **No**
-  - Ability to block users or user-generated content? **No**
-  - Ability to report users or user-generated content? **Yes** ("Report this opportunity / charity" links, which email support)
+  - Ability to block users or user-generated content? **Yes** (volunteers can hide a charity; charities can block a volunteer)
+  - Ability to report users or user-generated content? **Yes** ("Report" links on opportunities, charities and volunteer profiles, which email support)
   - Chat moderation? **No** (there is no chat)
   - Interactions limited to invited friends only? **No**
 - Does the app share the user's current physical location with other users? **No**
@@ -78,16 +78,16 @@ Everything below lives under **Play Console → your app → Policy and programs
 | Personal info | Name | Required | App functionality, Account management |
 | Personal info | Email address | Required | App functionality, Account management |
 | Personal info | User IDs | Required | App functionality, Account management |
-| Personal info | Phone number | Optional | App functionality |
+| Personal info | Phone number | Required (volunteers) | App functionality |
 | Personal info | Address | Optional | App functionality (Gift Aid declarations; charity address) |
-| Personal info | Other info | Optional | App functionality (bio, area, driving abilities) |
+| Personal info | Other info | Required (volunteers' area); bio and skills optional | App functionality (area, bio, skills) |
 | Financial info | Purchase history | Optional | App functionality (sponsorship pledges) |
 | Financial info | Other financial info | Optional | App functionality (charity bank details, shown to supporters who pledge) |
-| Photos and videos | Photos | Optional | App functionality (profile photo / charity logo) |
-| App activity | Other user-generated content | Optional | App functionality (notes to charities; charity posts) |
-| App activity | Other actions | Required | App functionality (sign-ups to opportunities) |
+| Photos and videos | Photos | Optional | App functionality (profile photo, charity logo, photos on opportunities and sponsorship items) |
+| App activity | Other user-generated content | Optional | App functionality (answers sent to charities; charity posts and descriptions) |
+| App activity | Other actions | Required | App functionality (sign-ups to opportunities; hidden charities and blocked volunteers) |
 
-Do **not** tick: Location, Contacts, Messages, Audio, Health, Files, Calendar, Web browsing, App info and performance (no crash reporting yet), Device or other IDs.
+Do **not** tick: Location (the area is typed in, not read from the phone), Contacts, Messages, Audio, Health, Files, Calendar (Add to calendar opens the phone's own screen; SEVA never reads the calendar), Web browsing, App info and performance (no crash reporting yet), Device or other IDs.
 
 > If you add crash reporting (e.g. Sentry) later, come back and add **App info and performance → Crash logs / Diagnostics**.
 

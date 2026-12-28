@@ -4,7 +4,6 @@
 // folder, and shown through short-lived signed URLs.
 
 import { useEffect, useState } from 'react';
-import { Alert } from 'react-native';
 import { File } from 'expo-file-system';
 import * as ImagePicker from 'expo-image-picker';
 import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
@@ -22,11 +21,8 @@ export const photoLabel = (index: number) => `Photo ${index + 1}`;
 /** Let the coordinator choose up to `limit` photos. Returns local URIs. */
 export async function pickPhotos(limit: number): Promise<{ uri: string; width: number }[]> {
   if (limit <= 0) return [];
-  const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync();
-  if (status !== 'granted') {
-    Alert.alert('Permission needed', 'SEVA needs access to your photos to add pictures to this opportunity.');
-    return [];
-  }
+  // The system photo picker needs no library permission (iOS 14+ and
+  // Android), so there's no "allow access to your photos?" prompt.
   const result = await ImagePicker.launchImageLibraryAsync({
     mediaTypes: ['images'],
     allowsMultipleSelection: limit > 1,
