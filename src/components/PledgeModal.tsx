@@ -141,13 +141,18 @@ export function PledgeModal({ visible, item, onClose, onSuccess }: PledgeModalPr
     if (!isNaN(n) && n >= 1) setCustomQuantity(clamp(n, 1, maxItems));
   };
 
+  // 25% / 50% are shares of what's STILL NEEDED (not the original total),
+  // to the penny, never below the minimum pledge.
+  const shareOfLeft = (fraction: number) =>
+    Math.min(left, Math.max(minPledge, Math.floor(left * fraction * 100) / 100));
+
   const amount = useMemo(() => {
     if (!item) return 0;
     switch (quantityChoice) {
       case 'quarter':
-        return amountForItems(Math.round(item.quantity_needed * 0.25) || 1);
+        return shareOfLeft(0.25);
       case 'half':
-        return amountForItems(Math.round(item.quantity_needed * 0.5) || 1);
+        return shareOfLeft(0.5);
       case 'remaining':
         return left;
       case 'custom':
@@ -390,9 +395,9 @@ export function PledgeModal({ visible, item, onClose, onSuccess }: PledgeModalPr
               <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.sm }}>
                 {(
                   [
-                    { key: 'quarter', label: '25%' },
-                    { key: 'half', label: '50%' },
-                    { key: 'remaining', label: 'Remaining' },
+                    { key: 'quarter', label: `25% · £${shareOfLeft(0.25).toFixed(2)}` },
+                    { key: 'half', label: `50% · £${shareOfLeft(0.5).toFixed(2)}` },
+                    { key: 'remaining', label: `All of it · £${left.toFixed(2)}` },
                     { key: 'custom', label: 'Custom' },
                   ] as { key: QuantityChoice; label: string }[]
                 ).map((opt) => {
@@ -420,6 +425,9 @@ export function PledgeModal({ visible, item, onClose, onSuccess }: PledgeModalPr
                   );
                 })}
               </View>
+              <Text style={[Typography.meta, { color: Colors.textSecondary, marginTop: -Spacing.sm }]}>
+                {`25% and 50% are of what's still needed (£${left.toFixed(2)}). Or choose Custom for any amount from £${minPledge.toFixed(2)}.`}
+              </Text>
 
               {quantityChoice === 'custom' && (
                 <View style={{ gap: Spacing.md }}>

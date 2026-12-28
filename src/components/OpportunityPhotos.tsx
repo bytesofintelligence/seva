@@ -74,11 +74,14 @@ export function PhotosEditor({
   photos,
   onChange,
   disabled,
+  hint,
 }: {
   charityId: string | null;
   photos: string[];
   onChange: (photos: string[]) => void;
   disabled?: boolean;
+  /** Replaces the default (opportunity) hint under the heading. */
+  hint?: string;
 }) {
   const urls = useSignedPhotoUrls(photos);
   const [uploading, setUploading] = useState(0);
@@ -125,7 +128,8 @@ export function PhotosEditor({
         Photos (optional)
       </Text>
       <Text style={{ color: Colors.textSecondary, fontSize: 13, marginBottom: Spacing.md }}>
-        {`Up to ${MAX_PHOTOS}: past sessions, the place, or what to pick up. Each is numbered, so you can write "see Photo 2" in the description.`}
+        {hint ??
+          `Up to ${MAX_PHOTOS}: past sessions, the place, or what to pick up. Each is numbered, so you can write "see Photo 2" in the description.`}
       </Text>
 
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: Spacing.sm }}>

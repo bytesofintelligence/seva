@@ -18,6 +18,7 @@ import { SPONSORSHIP_CATEGORIES } from '@/constants/sponsorship-categories';
 import { supabase } from '@/lib/supabase';
 import { haptics } from '@/lib/haptics';
 import { computePledgeAmount } from '@/lib/sponsorship-math';
+import { PhotosEditor } from '@/components/OpportunityPhotos';
 
 interface SponsorshipItem {
   id: string;
@@ -29,6 +30,8 @@ interface SponsorshipItem {
   period_start: string;
   period_end: string;
   category: string;
+  impact?: string | null;
+  photos?: string[] | null;
 }
 
 interface SponsorshipItemModalProps {
@@ -84,6 +87,9 @@ export function SponsorshipItemModal({
   const [periodStart, setPeriodStart] = useState<Date>(startOfWeek(new Date()));
   const [periodEnd, setPeriodEnd] = useState<Date>(endOfWeek(new Date()));
   const [category, setCategory] = useState<string>('food');
+  // 042: "Why it helps" and photos, for the volunteer's item page.
+  const [impact, setImpact] = useState('');
+  const [photos, setPhotos] = useState<string[]>([]);
   const [showStartPicker, setShowStartPicker] = useState(false);
   const [showEndPicker, setShowEndPicker] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -99,6 +105,8 @@ export function SponsorshipItemModal({
       setPeriodStart(new Date(item.period_start));
       setPeriodEnd(new Date(item.period_end));
       setCategory(item.category);
+      setImpact(item.impact || '');
+      setPhotos(item.photos ?? []);
     } else if (visible && duplicateFrom) {
       setTitle(duplicateFrom.title);
       setDescription(duplicateFrom.description || '');
@@ -109,6 +117,8 @@ export function SponsorshipItemModal({
       setPeriodStart(nextStart);
       setPeriodEnd(endOfWeek(nextStart));
       setCategory(duplicateFrom.category);
+      setImpact(duplicateFrom.impact || '');
+      setPhotos(duplicateFrom.photos ?? []);
     } else if (visible) {
       setTitle('');
       setDescription('');
@@ -118,6 +128,8 @@ export function SponsorshipItemModal({
       setPeriodStart(startOfWeek(new Date()));
       setPeriodEnd(endOfWeek(new Date()));
       setCategory('food');
+      setImpact('');
+      setPhotos([]);
     }
     setError(null);
   }, [visible, item, duplicateFrom]);
@@ -173,6 +185,8 @@ export function SponsorshipItemModal({
         period_start: toDateString(periodStart),
         period_end: toDateString(periodEnd),
         category,
+        impact: impact.trim() || null,
+        photos,
       };
 
       const { error: dbError } = isEditing
@@ -232,12 +246,31 @@ export function SponsorshipItemModal({
               />
 
               <Input
-                label="Description (optional)"
-                placeholder="Any extra detail donors should know"
+                label="What's needed (optional)"
+                placeholder="e.g. Rice, lentils and spices for 50 family meals"
                 value={description}
                 onChangeText={setDescription}
                 multiline
                 numberOfLines={2}
+              />
+
+              <Input
+                label="Why it helps (optional)"
+                placeholder="e.g. Feeds 50 families at our Friday kitchen, many of them with young children"
+                value={impact}
+                onChangeText={setImpact}
+                multiline
+                numberOfLines={3}
+                maxLength={1000}
+                helperText="Donors see this on the item's page. A sentence or two about the difference it makes."
+              />
+
+              <PhotosEditor
+                charityId={charityId}
+                photos={photos}
+                onChange={setPhotos}
+                disabled={loading}
+                hint={`Up to 6: the items themselves, the people they help, or a past delivery. Volunteers see them on the item's page.`}
               />
 
               <View style={{ flexDirection: 'row', gap: Spacing.md }}>

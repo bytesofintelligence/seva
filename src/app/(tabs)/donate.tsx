@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { View, Text, TouchableOpacity, ScrollView, RefreshControl, Alert } from 'react-native';
-import { useFocusEffect } from 'expo-router';
+import { useFocusEffect, useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import * as Clipboard from 'expo-clipboard';
 import { Check, Copy } from 'lucide-react-native';
@@ -68,6 +68,7 @@ function periodLabel(periodEnd: string): string {
 
 function DonateScreen() {
   const { session } = useAuth();
+  const router = useRouter();
   const [tab, setTab] = useState<'browse' | 'mine'>('browse');
   const [items, setItems] = useState<BrowseItem[]>([]);
   const [pledges, setPledges] = useState<MyPledge[]>([]);
@@ -173,6 +174,11 @@ function DonateScreen() {
 
   // Tap Donate again to refresh (pull-to-refresh is below).
   useTabRefresh('donate', fetchAll);
+  // After pledging from an item's page, show "My pledges".
+  useTabRefresh('donate:mine', () => {
+    setTab('mine');
+    fetchAll();
+  });
   useAutoRefresh(fetchAll);
 
   // Realtime: keep remaining amounts live for everyone watching this screen.
@@ -342,7 +348,14 @@ function DonateScreen() {
     const catPair = Colors.category.teal;
 
     return (
-      <View key={item.id} style={{ marginBottom: Layout.cardGap }}>
+      // Tap the card for the item's page (photos, why it helps, progress).
+      <TouchableOpacity
+        key={item.id}
+        onPress={() => router.push({ pathname: '/donation/[id]', params: { id: item.id } })}
+        activeOpacity={0.8}
+        accessibilityHint="Opens more about this item"
+        style={{ marginBottom: Layout.cardGap }}
+      >
         <Card padding="md">
           <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: Spacing.sm }}>
             <View
@@ -393,10 +406,21 @@ function DonateScreen() {
           </Text>
 
           {!isFullyPledged && (
-            <Button label="Sponsor this" onPress={() => openPledgeModal(item)} variant="primary" />
+            <View style={{ flexDirection: 'row', gap: Spacing.sm }}>
+              <View style={{ flex: 1 }}>
+                <Button
+                  label="See details"
+                  onPress={() => router.push({ pathname: '/donation/[id]', params: { id: item.id } })}
+                  variant="ghost"
+                />
+              </View>
+              <View style={{ flex: 1 }}>
+                <Button label="Sponsor this" onPress={() => openPledgeModal(item)} variant="primary" />
+              </View>
+            </View>
           )}
         </Card>
-      </View>
+      </TouchableOpacity>
     );
   };
 

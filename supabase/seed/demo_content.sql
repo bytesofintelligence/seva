@@ -253,6 +253,20 @@ BEGIN
   SET template = template || jsonb_build_object('photos', to_jsonb('{https://picsum.photos/seed/seva-kitchen-1/1200/900,https://picsum.photos/seed/seva-kitchen-2/1200/900,https://picsum.photos/seed/seva-kitchen-3/1200/900}'::text[]))
   WHERE charity_id = v_charity AND title = 'Friday Community Kitchen';
 
+  -- ---- Sponsorship item details (migration 042) -----------------------
+  UPDATE public.sponsorship_items SET
+    impact = 'Every Friday we cook for families who are struggling to make ends meet, many with young children. Your meal means someone eats a hot, healthy dinner with others instead of going without.',
+    photos = '{https://picsum.photos/seed/seva-meals-1/1200/900,https://picsum.photos/seed/seva-meals-2/1200/900,https://picsum.photos/seed/seva-meals-3/1200/900}'
+  WHERE charity_id = v_charity AND title = 'Hot meals for families';
+  UPDATE public.sponsorship_items SET
+    impact = 'Some of the children we support walk to school in thin jackets all winter. A proper coat keeps them warm, dry and able to focus in class.',
+    photos = '{https://picsum.photos/seed/seva-coats-1/1200/900,https://picsum.photos/seed/seva-coats-2/1200/900}'
+  WHERE charity_id = v_charity AND title = 'Winter coats for children';
+  UPDATE public.sponsorship_items SET
+    impact = 'Starting the term with the basics helps children feel ready and included. Each pack goes to a child from a family we already support.',
+    photos = '{https://picsum.photos/seed/seva-school-1/1200/900,https://picsum.photos/seed/seva-school-2/1200/900}'
+  WHERE charity_id = v_charity AND title = 'School supply packs';
+
   RAISE NOTICE 'Demo content created for % (charity %)', c_charity_name, v_charity;
 END $$;
 

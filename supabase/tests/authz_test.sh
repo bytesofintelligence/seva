@@ -217,5 +217,13 @@ as $CARA authenticated "update pledges set status='received' where item_id='$ITE
 as $CARA authenticated "select mark_item_fulfilled('$ITEM4') is null;" ALLOW "...and marks the item fulfilled"
 
 echo
+echo "== P. 042: sponsorship item details =="
+as $CARA authenticated "update sponsorship_items set impact='Feeds 50 families', photos=array['$CHARITY/rice-1.jpg'] where id='$ITEM2' returning id;" ALLOW "coordinator adds why-it-helps and a photo"
+as $CARA authenticated "update sponsorship_items set photos=array_fill('x'::text, array[7]) where id='$ITEM2' returning id;" DENY "more than 6 photos"
+as $CARA authenticated "update sponsorship_items set impact=repeat('x', 1001) where id='$ITEM2' returning id;" DENY "why-it-helps longer than 1000 characters"
+as $EVE  authenticated "update sponsorship_items set impact='hacked' where id='$ITEM2' returning id;" ZERO "a volunteer can't edit it"
+as $EVE  authenticated "select 1 from sponsorship_items where id='$ITEM2' and impact='Feeds 50 families';" ALLOW "volunteers can read it"
+
+echo
 echo "$pass passed, $fail failed"
 [ $fail -eq 0 ]
