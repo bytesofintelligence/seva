@@ -10,11 +10,11 @@ import * as ImagePicker from 'expo-image-picker';
 import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 
 import { supabase } from '@/lib/supabase';
+import { cachedSignedUrl, signedUrls } from '@/lib/signed-urls';
 
 export const PHOTO_BUCKET = 'opportunity-photos';
 export const MAX_PHOTOS = 6;
 const MAX_WIDTH = 1600;
-const SIGNED_URL_SECONDS = 60 * 60;
 
 /** "Photo 1", "Photo 2", ... as shown to volunteers and coordinators. */
 export const photoLabel = (index: number) => `Photo ${index + 1}`;
@@ -57,30 +57,24 @@ export async function uploadPhoto(charityId: string, photo: { uri: string; width
 // shown as it is, like AvatarDisplay does for profile photos.
 const isWebLink = (p: string) => /^https:\/\//i.test(p);
 
-/** Signed URLs for a list of storage paths, in the same order (null while loading). */
+/** Signed URLs for a list of storage paths, in the same order (null while loading).
+ *  Links are remembered (lib/signed-urls), so photos don't re-download and
+ *  fade in again each time a page opens. */
 export function useSignedPhotoUrls(paths: string[] | null | undefined): (string | null)[] {
   const key = (paths ?? []).join('|');
   const [urls, setUrls] = useState<Record<string, string>>({});
 
   useEffect(() => {
-    const wanted = (key ? key.split('|') : []).filter((p) => !isWebLink(p));
+    const wanted = (key ? key.split('|') : []).filter((p) => !isWebLink(p) && !cachedSignedUrl(PHOTO_BUCKET, p));
     if (wanted.length === 0) return;
     let cancelled = false;
-    supabase.storage
-      .from(PHOTO_BUCKET)
-      .createSignedUrls(wanted, SIGNED_URL_SECONDS)
-      .then(({ data }) => {
-        if (cancelled || !data) return;
-        const next: Record<string, string> = {};
-        data.forEach((d) => {
-          if (d.path && d.signedUrl) next[d.path] = d.signedUrl;
-        });
-        setUrls((prev) => ({ ...prev, ...next }));
-      });
+    signedUrls(PHOTO_BUCKET, wanted).then((next) => {
+      if (!cancelled) setUrls((prev) => ({ ...prev, ...next }));
+    });
     return () => {
       cancelled = true;
     };
   }, [key]);
 
-  return (paths ?? []).map((p) => (isWebLink(p) ? p : urls[p] ?? null));
+  return (paths ?? []).map((p) => (isWebLink(p) ? p : cachedSignedUrl(PHOTO_BUCKET, p) ?? urls[p] ?? null));
 }

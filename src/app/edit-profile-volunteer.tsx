@@ -290,7 +290,7 @@ export default function EditProfileVolunteerScreen() {
         <View style={{ gap: Spacing.lg }}>
           {/* Full Name */}
           <Input
-            label="Full name"
+            label="Full name *"
             placeholder="Your name"
             value={fullName}
             onChangeText={setFullName}
@@ -298,7 +298,7 @@ export default function EditProfileVolunteerScreen() {
 
           {/* Phone */}
           <Input
-            label="Phone number"
+            label="Phone number *"
             placeholder="e.g. 07700 900123"
             value={phone}
             onChangeText={setPhone}

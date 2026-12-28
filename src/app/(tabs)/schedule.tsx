@@ -4,7 +4,7 @@ import { useRouter, useFocusEffect } from 'expo-router';
 
 import { Screen, Card, Button } from '@/components/ui';
 import { ThemedText } from '@/components/themed-text';
-import { Spacing, Colors, BorderRadius } from '@/constants/design-tokens';
+import { Spacing, Colors, BorderRadius, Typography } from '@/constants/design-tokens';
 import { useAuth } from '@/context/auth-context';
 import { useTabRefresh } from '@/lib/tab-refresh';
 import { useAutoRefresh } from '@/hooks/use-auto-refresh';
@@ -16,6 +16,7 @@ import {
   PAST_STATUSES,
 } from '@/types/status';
 import { withRoleGuard } from '@/components/auth/RoleGate';
+import { AppHeader } from '@/components/AppHeader';
 import { addOpportunityToCalendar } from '@/lib/calendar';
 import { CapacityRow, capacityLimit, groupSizeHint, maxGroupSize } from '@/lib/capacity';
 
@@ -779,9 +780,10 @@ function ScheduleScreen() {
   );
 
   return (
-    <Screen scrollable={false} padding="lg">
-      {/* Header */}
-      <ThemedText type="h1" style={{ marginBottom: Spacing.lg, color: Colors.textPrimary }}>
+    <Screen scrollable={false}>
+      {/* Header: logo + SEVA and profile photo (same on every main page) */}
+      <AppHeader />
+      <ThemedText style={[Typography.screenTitle, { marginBottom: Spacing.lg, color: Colors.textPrimary }]}>
         Schedule
       </ThemedText>
 

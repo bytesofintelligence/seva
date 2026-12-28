@@ -18,6 +18,7 @@ import { PledgeModal, PledgeableItem } from '@/components/PledgeModal';
 import { ReceivedTick } from '@/components/ReceivedTick';
 import { PledgeStatus, SponsorshipItemStatus } from '@/types/sponsorship';
 import { withRoleGuard } from '@/components/auth/RoleGate';
+import { AppHeader } from '@/components/AppHeader';
 
 interface BrowseItem {
   id: string;
@@ -584,7 +585,9 @@ function DonateScreen() {
         contentContainerStyle={{ paddingHorizontal: Layout.screenPaddingHorizontal, paddingBottom: Spacing.xxl }}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={handleRefresh} tintColor={Colors.primary} />}
       >
-        <View style={{ marginTop: Spacing.md, marginBottom: Spacing.lg }}>
+        {/* Header: logo + SEVA and profile photo (same on every main page) */}
+        <AppHeader />
+        <View style={{ marginBottom: Spacing.lg }}>
           <Text style={[Typography.screenTitle, { color: Colors.textPrimary }]}>Sponsor a meal</Text>
           <Text style={[Typography.body, { color: Colors.textSecondary, marginTop: 2 }]}>
             Small pledges add up to a full kitchen — see what's needed this week

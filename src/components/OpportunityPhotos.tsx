@@ -44,7 +44,7 @@ function Thumb({ url, label, onPress }: { url: string | null; label: string; onP
         }}
       >
         {url ? (
-          <Image source={{ uri: url }} style={{ width: THUMB, height: THUMB }} contentFit="cover" transition={150} />
+          <Image source={{ uri: url }} cachePolicy="memory-disk" style={{ width: THUMB, height: THUMB }} contentFit="cover" transition={150} />
         ) : (
           <ActivityIndicator color={Colors.primary} />
         )}
@@ -264,6 +264,7 @@ function PhotoViewer({
                 {item ? (
                   <Image
                     source={{ uri: item }}
+                    cachePolicy="memory-disk"
                     style={{ width, height: height * 0.75 }}
                     contentFit="contain"
                     transition={150}

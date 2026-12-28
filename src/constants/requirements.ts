@@ -2,7 +2,6 @@ import type { ComponentType } from 'react';
 import {
   Accessibility,
   Car,
-  ChefHat,
   CloudSun,
   Dumbbell,
   FileCheck,
@@ -41,7 +40,6 @@ export const REQUIREMENTS: Requirement[] = [
   { key: 'heavy_lifting', label: 'Heavy lifting', sentence: 'Involves heavy lifting', Icon: Dumbbell, skillLabel: "I'm happy with heavy lifting" },
   { key: 'age_18', label: 'Aged 18+', sentence: 'You must be 18 or over', Icon: null, skillLabel: "I'm 18 or over" },
   { key: 'dbs', label: 'DBS check', sentence: "You'll need a DBS check", Icon: FileCheck, skillLabel: 'I have a DBS check' },
-  { key: 'food_hygiene', label: 'Food hygiene', sentence: "You'll need a food hygiene certificate", Icon: ChefHat, skillLabel: 'I have a food hygiene certificate' },
   { key: 'speaks_gujarati', label: 'Speaks Gujarati', sentence: 'Speaking Gujarati is needed', Icon: Languages, skillLabel: 'I speak Gujarati' },
   { key: 'speaks_hindi', label: 'Speaks Hindi', sentence: 'Speaking Hindi is needed', Icon: Languages, skillLabel: 'I speak Hindi' },
   { key: 'on_feet', label: 'On your feet', sentence: 'Lots of standing or walking, so wear comfy shoes', Icon: Footprints },

@@ -242,7 +242,7 @@ export default function SignupScreen() {
               )}
 
               <Input
-                label={role === 'charity' ? 'Your Full Name' : 'Full Name'}
+                label={role === 'charity' ? 'Your full name *' : 'Full name *'}
                 placeholder={role === 'charity' ? 'John Smith' : 'Jane Doe'}
                 value={fullName}
                 onChangeText={setFullName}
@@ -251,7 +251,7 @@ export default function SignupScreen() {
               />
 
               <Input
-                label="Email"
+                label="Email *"
                 placeholder="you@example.com"
                 value={email}
                 onChangeText={setEmail}
@@ -261,7 +261,7 @@ export default function SignupScreen() {
               />
 
               <PasswordInput
-                label="Password"
+                label="Password *"
                 placeholder="••••••••"
                 value={password}
                 onChangeText={setPassword}
@@ -273,7 +273,7 @@ export default function SignupScreen() {
               />
 
               <PasswordInput
-                label="Confirm Password"
+                label="Confirm password *"
                 placeholder="••••••••"
                 value={confirmPassword}
                 onChangeText={setConfirmPassword}

@@ -7,6 +7,7 @@ import { Screen, Card, Button, SkeletonCard } from '@/components/ui';
 import { Spacing, Colors, BorderRadius, Typography, Layout } from '@/constants/design-tokens';
 import { useAuth } from '@/context/auth-context';
 import { useTabRefresh } from '@/lib/tab-refresh';
+import { AppHeader } from '@/components/AppHeader';
 import { useAutoRefresh } from '@/hooks/use-auto-refresh';
 import { supabase } from '@/lib/supabase';
 import { formatQuantity } from '@/lib/sponsorship-math';
@@ -243,7 +244,9 @@ function SponsorsScreen() {
 
   return (
     <Screen scrollable onRefresh={fetchData}>
-      <View style={{ marginBottom: Spacing.lg, marginTop: Spacing.md }}>
+      {/* Header: logo + SEVA and profile photo (same on every main page) */}
+      <AppHeader />
+      <View style={{ marginBottom: Spacing.lg }}>
         <View
           style={{
             flexDirection: 'row',

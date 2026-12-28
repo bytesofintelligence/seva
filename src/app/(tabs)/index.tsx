@@ -12,7 +12,7 @@ import { Colors, Spacing, Typography, BorderRadius, Layout } from "@/constants/d
 import { useAuth } from "@/context/auth-context";
 import { supabase } from "@/lib/supabase";
 import { greeting } from "@/lib/greeting";
-import { SevaBrand } from "@/components/SevaBrand";
+import { AppHeader } from "@/components/AppHeader";
 import { useTabRefresh } from "@/lib/tab-refresh";
 import { useAutoRefresh } from "@/hooks/use-auto-refresh";
 import { volunteerAvailability } from "@/lib/capacity";
@@ -568,27 +568,10 @@ function HomeScreen() {
 
   return (
     <Screen scrollable onRefresh={refreshAll}>
-      {/* Header: SEVA + Welcome + Avatar */}
-      <View style={{ marginBottom: Spacing.lg, marginTop: Spacing.md }}>
-        <View
-          style={{
-            flexDirection: "row",
-            justifyContent: "space-between",
-            alignItems: "center",
-            marginBottom: Spacing.md,
-          }}
-        >
-          {/* Logo + SEVA (tap for About) level with the profile photo */}
-          <SevaBrand />
-          <TouchableOpacity onPress={() => router.push("/edit-profile-volunteer")}>
-            <AvatarDisplay
-              avatarUrl={userProfile?.avatar_url}
-              fullName={userProfile?.full_name}
-              size="sm"
-            />
-          </TouchableOpacity>
-        </View>
-        <Text style={{ fontSize: 17, fontWeight: '500', color: Colors.textPrimary, marginTop: -Spacing.xs, marginBottom: Spacing.md }}>
+      {/* Header: logo + SEVA and profile photo (same on every main page) */}
+      <AppHeader />
+      <View style={{ marginBottom: Spacing.lg }}>
+        <Text style={{ fontSize: 17, fontWeight: '500', color: Colors.textPrimary, marginBottom: Spacing.md }}>
           {greeting(userProfile?.full_name)}
         </Text>
 
@@ -637,7 +620,8 @@ function HomeScreen() {
                 tagFilterCount > 0 ? `Filter, ${tagFilterCount} active` : "Filter by what's needed"
               }
               style={{
-                width: 44,
+                // Square: as wide as the search bar is tall.
+                aspectRatio: 1,
                 borderRadius: BorderRadius.md,
                 backgroundColor: tagFilterCount > 0 ? Colors.primary : Colors.surfaceMuted,
                 alignItems: "center",
@@ -645,7 +629,7 @@ function HomeScreen() {
               }}
             >
               <SlidersHorizontal
-                size={18}
+                size={17}
                 color={tagFilterCount > 0 ? Colors.cardBg : Colors.textPrimary}
                 strokeWidth={1.75}
               />

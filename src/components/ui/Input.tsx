@@ -43,7 +43,9 @@ export function Input({
       backgroundColor: Colors.surfaceMuted,
       borderRadius: BorderRadius.md, // 12px
       paddingHorizontal: 12,
-      paddingVertical: 9,
+      // A fixed, compact height (Android adds its own padding inside text
+      // boxes otherwise, which made the bar tall).
+      height: 38,
     };
 
     const inputStyle: TextStyle = {
@@ -51,12 +53,13 @@ export function Input({
       color: Colors.textPrimary,
       fontSize: inputFontSizes[size],
       marginLeft: 8,
+      paddingVertical: 0,
     };
 
     return (
       <View style={containerStyle}>
         {icon === true && (
-          <Search size={20} color={Colors.textTertiary} strokeWidth={1.5} />
+          <Search size={18} color={Colors.textTertiary} strokeWidth={1.5} />
         )}
         <TextInput
           style={inputStyle}

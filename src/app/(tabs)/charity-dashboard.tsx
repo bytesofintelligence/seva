@@ -4,13 +4,12 @@ import { useRouter, useFocusEffect } from 'expo-router';
 import { MoreHorizontal, Pencil, Plus } from 'lucide-react-native';
 
 import { Screen, Card, Button, Tag } from '@/components/ui';
-import { AvatarDisplay } from '@/components/AvatarDisplay';
 import { Spacing, Colors, BorderRadius, Typography, Layout } from '@/constants/design-tokens';
 import { useAuth } from '@/context/auth-context';
 import { supabase } from '@/lib/supabase';
 import { generateMoreDates } from '@/lib/series';
 import { GenerateDatesSheet } from '@/components/GenerateDatesSheet';
-import { SevaBrand } from '@/components/SevaBrand';
+import { AppHeader } from '@/components/AppHeader';
 import { coordinatorCapacityLine } from '@/lib/capacity';
 import { useTabRefresh } from '@/lib/tab-refresh';
 import { useAutoRefresh } from '@/hooks/use-auto-refresh';
@@ -820,26 +819,8 @@ function CharityDashboardScreen() {
   return (
     <View style={{ flex: 1 }}>
       <Screen scrollable onRefresh={fetchCharityAndOpportunities}>
-        {/* Header */}
-        {/* Logo + SEVA (tap for About) level with the profile photo */}
-        <View
-          style={{
-            flexDirection: 'row',
-            justifyContent: 'space-between',
-            alignItems: 'center',
-            marginTop: Spacing.md,
-            marginBottom: Spacing.xs,
-          }}
-        >
-          <SevaBrand />
-          <TouchableOpacity onPress={() => router.push('/edit-profile-charity')}>
-            <AvatarDisplay
-              avatarUrl={charity?.avatar_url}
-              fullName={charity?.name}
-              size="sm"
-            />
-          </TouchableOpacity>
-        </View>
+        {/* Header: logo + SEVA and profile photo (same on every main page) */}
+        <AppHeader />
         <Text style={[Typography.screenTitle, { color: Colors.textPrimary, marginBottom: Spacing.lg }]}>
           Dashboard
         </Text>

@@ -1,7 +1,7 @@
 import { ThemedText } from "@/components/themed-text";
 import { Colors, Spacing, Typography } from "@/constants/design-tokens";
 import { CloseButton } from "@/components/ui/NavButtons";
-import { supabase } from "@/lib/supabase";
+import { cachedSignedUrl, signedUrl } from "@/lib/signed-urls";
 import { Image } from "expo-image";
 import { useEffect, useState } from "react";
 import { Modal, Pressable, Text, View, useWindowDimensions } from "react-native";
@@ -22,10 +22,16 @@ export function AvatarDisplay({
   zoomable = false,
 }: AvatarDisplayProps) {
   const [zoomed, setZoomed] = useState(false);
-  const [imageFailed, setImageFailed] = useState(false);
-  const [resolvedAvatarUrl, setResolvedAvatarUrl] = useState<string | null>(
-    null,
-  );
+  // Private photos need a signed link. Reuse a remembered one (lib/signed-urls)
+  // so a photo that hasn't changed shows instantly instead of flashing the
+  // initials and fading back in on every page or tab change.
+  const isWebLink = !!avatarUrl && /^https?:\/\//i.test(avatarUrl);
+  const cachedNow = !avatarUrl ? null : isWebLink ? avatarUrl : cachedSignedUrl("avatars", avatarUrl);
+  const [fetched, setFetched] = useState<{ path: string; url: string | null } | null>(null);
+  const [failedPath, setFailedPath] = useState<string | null>(null);
+  const resolvedAvatarUrl =
+    cachedNow ?? (fetched && fetched.path === avatarUrl ? fetched.url : null);
+  const imageFailed = !!avatarUrl && failedPath === avatarUrl;
 
   const sizeMap = {
     sm: { width: 40, height: 40, fontSize: 12 },
@@ -46,40 +52,17 @@ export function AvatarDisplay({
 
   const showImage = Boolean(resolvedAvatarUrl) && !imageFailed;
 
+  // Only fetch a link when there isn't a fresh one already.
   useEffect(() => {
-    let isMounted = true;
-
-    const resolveAvatar = async () => {
-      setImageFailed(false);
-
-      if (!avatarUrl) {
-        setResolvedAvatarUrl(null);
-        return;
-      }
-
-      if (avatarUrl.startsWith("http://") || avatarUrl.startsWith("https://")) {
-        setResolvedAvatarUrl(avatarUrl);
-        return;
-      }
-
-      const { data } = await supabase.storage
-        .from("avatars")
-        .createSignedUrl(avatarUrl, 60 * 60);
-
-      if (isMounted) {
-        setResolvedAvatarUrl(data?.signedUrl ?? null);
-      }
-    };
-
-    resolveAvatar().catch((err) => {
-      console.error("Error resolving avatar URL:", err);
-      setResolvedAvatarUrl(null);
+    if (!avatarUrl || cachedNow) return;
+    let alive = true;
+    signedUrl("avatars", avatarUrl).then((url) => {
+      if (alive) setFetched({ path: avatarUrl, url });
     });
-
     return () => {
-      isMounted = false;
+      alive = false;
     };
-  }, [avatarUrl]);
+  }, [avatarUrl, cachedNow]);
 
   const avatar = (
     <View
@@ -95,11 +78,17 @@ export function AvatarDisplay({
     >
       {showImage ? (
         <Image
-          source={{ uri: resolvedAvatarUrl || avatarUrl || undefined }}
+          // cacheKey = the file path, so a new signed link for the same photo
+          // still uses the copy already on the phone.
+          source={{
+            uri: resolvedAvatarUrl || avatarUrl || undefined,
+            cacheKey: avatarUrl && !isWebLink ? `avatars/${avatarUrl}` : undefined,
+          }}
+          cachePolicy="memory-disk"
           style={{ width: dimensions.width, height: dimensions.height }}
           contentFit="cover"
-          transition={150}
-          onError={() => setImageFailed(true)}
+          transition={cachedNow ? 0 : 150}
+          onError={() => setFailedPath(avatarUrl ?? null)}
         />
       ) : (
         <ThemedText
