@@ -615,9 +615,9 @@ function DonateScreen() {
         {/* Header: logo + SEVA and profile photo (same on every main page) */}
         <AppHeader />
         <View style={{ marginBottom: Spacing.lg }}>
-          <Text style={[Typography.pageTitle, { color: Colors.textPrimary }]}>Sponsor a meal</Text>
+          <Text style={[Typography.pageTitle, { color: Colors.textPrimary }]}>Sponsor</Text>
           <Text style={[Typography.body, { color: Colors.textSecondary, marginTop: 2 }]}>
-            Small pledges add up to a full kitchen — see what's needed this week
+            Small pledges add up to something big. See what local charities need right now.
           </Text>
         </View>
 
