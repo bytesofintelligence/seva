@@ -1,7 +1,7 @@
 import { useFocusEffect, useRouter } from "expo-router";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { FlatList, ScrollView, TouchableOpacity, View, Text } from "react-native";
-import { Clock, MapPin, Repeat2 } from "lucide-react-native";
+import { Clock, MapPin, Repeat2, SlidersHorizontal, X } from "lucide-react-native";
 
 import { AvatarDisplay } from "@/components/AvatarDisplay";
 import { Button, Card, Input, Screen, Tag } from "@/components/ui";
@@ -13,6 +13,12 @@ import { useAuth } from "@/context/auth-context";
 import { supabase } from "@/lib/supabase";
 import { greeting } from "@/lib/greeting";
 import { volunteerAvailability } from "@/lib/capacity";
+import {
+  TagFilters,
+  TagFilterSheet,
+  matchesTagFilters,
+  tagFilterLabel,
+} from "@/components/TagFilterSheet";
 import { withRoleGuard } from "@/components/auth/RoleGate";
 
 interface Opportunity {
@@ -78,6 +84,9 @@ function HomeScreen() {
   const [error, setError] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedFilter, setSelectedFilter] = useState<FilterType>("all");
+  // "What does this need?" filters, e.g. heavy lifting: no (TagFilterSheet).
+  const [tagFilters, setTagFilters] = useState<TagFilters>({});
+  const [showTagFilters, setShowTagFilters] = useState(false);
   const [userProfile, setUserProfile] = useState<{
     avatar_url: string | null;
     full_name: string | null;
@@ -296,30 +305,33 @@ function HomeScreen() {
     }
   };
 
-  // Filter and search logic
+  // Filter and search logic: type chip, search text, then tag filters.
+  const matchesFilters = (opp: Opportunity, tags: TagFilters) => {
+    if (selectedFilter !== "all" && opp.type !== selectedFilter) {
+      return false;
+    }
+
+    // Search filter (title or charity name)
+    if (searchQuery.trim()) {
+      const query = searchQuery.toLowerCase();
+      const matchesTitle = opp.title.toLowerCase().includes(query);
+      const matchesCharity = opp.charities?.name.toLowerCase().includes(query);
+      if (!matchesTitle && !matchesCharity) return false;
+    }
+
+    return matchesTagFilters(opp.requirements, tags);
+  };
+
   const visibleOpportunities = useMemo(() => {
-    const filtered = opportunities.filter((opp) => {
-      // Type filter
-      if (selectedFilter !== "all" && opp.type !== selectedFilter) {
-        return false;
-      }
-
-      // Search filter (title or charity name)
-      if (searchQuery.trim()) {
-        const query = searchQuery.toLowerCase();
-        const matchesTitle = opp.title.toLowerCase().includes(query);
-        const matchesCharity = opp.charities?.name
-          .toLowerCase()
-          .includes(query);
-        return matchesTitle || matchesCharity;
-      }
-
-      return true;
-    });
+    const filtered = opportunities.filter((opp) => matchesFilters(opp, tagFilters));
 
     // Pinned opportunities go first; otherwise keep the date order.
     return [...filtered.filter((opp) => opp.featured), ...filtered.filter((opp) => !opp.featured)];
-  }, [opportunities, selectedFilter, searchQuery]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [opportunities, selectedFilter, searchQuery, tagFilters]);
+
+  const tagFilterCount = Object.keys(tagFilters).length;
+  const anyFilter = !!searchQuery || selectedFilter !== "all" || tagFilterCount > 0;
 
   const formatDateTime = (isoString: string | null) => {
     if (!isoString) return { date: "", time: "" };
@@ -523,16 +535,17 @@ function HomeScreen() {
           marginBottom: Spacing.xl,
         }}
       >
-        {searchQuery || selectedFilter !== "all"
+        {anyFilter
           ? "Try adjusting your search or filters"
           : "Check back soon for new volunteer opportunities"}
       </Text>
-      {(searchQuery || selectedFilter !== "all") && (
+      {anyFilter && (
         <Button
           label="Clear Filters"
           onPress={() => {
             setSearchQuery("");
             setSelectedFilter("all");
+            setTagFilters({});
           }}
           variant="ghost"
         />
@@ -586,18 +599,117 @@ function HomeScreen() {
 
       {!loading && (
         <>
-          {/* Search Bar */}
-          <View style={{ marginBottom: Layout.sectionGap }}>
-            <Input
-              placeholder="Search opportunities"
-              value={searchQuery}
-              onChangeText={setSearchQuery}
-              isSearchBar={true}
-              icon={true}
-              returnKeyType="search"
-              autoCorrect={false}
-            />
+          {/* Search Bar + Filter button */}
+          <View
+            style={{
+              flexDirection: "row",
+              // stretch: the Filter button takes the search box's exact height
+              alignItems: "stretch",
+              gap: Spacing.sm,
+              marginBottom: tagFilterCount > 0 ? Spacing.md : Layout.sectionGap,
+            }}
+          >
+            <View style={{ flex: 1 }}>
+              <Input
+                placeholder="Search opportunities"
+                value={searchQuery}
+                onChangeText={setSearchQuery}
+                isSearchBar={true}
+                icon={true}
+                returnKeyType="search"
+                autoCorrect={false}
+              />
+            </View>
+            <TouchableOpacity
+              onPress={() => setShowTagFilters(true)}
+              accessibilityRole="button"
+              accessibilityLabel={
+                tagFilterCount > 0 ? `Filter, ${tagFilterCount} active` : "Filter by what's needed"
+              }
+              style={{
+                width: 44,
+                borderRadius: BorderRadius.md,
+                backgroundColor: tagFilterCount > 0 ? Colors.primary : Colors.surfaceMuted,
+                alignItems: "center",
+                justifyContent: "center",
+              }}
+            >
+              <SlidersHorizontal
+                size={18}
+                color={tagFilterCount > 0 ? Colors.cardBg : Colors.textPrimary}
+                strokeWidth={1.75}
+              />
+              {tagFilterCount > 0 && (
+                <View
+                  style={{
+                    position: "absolute",
+                    top: -5,
+                    right: -5,
+                    minWidth: 18,
+                    height: 18,
+                    borderRadius: 9,
+                    paddingHorizontal: 4,
+                    backgroundColor: Colors.category.amber.text,
+                    alignItems: "center",
+                    justifyContent: "center",
+                  }}
+                >
+                  <Text style={{ color: Colors.cardBg, fontSize: 11, fontWeight: "700" }}>
+                    {tagFilterCount}
+                  </Text>
+                </View>
+              )}
+            </TouchableOpacity>
           </View>
+
+          {/* Active tag filters: tap one to remove it */}
+          {tagFilterCount > 0 && (
+            <View
+              style={{
+                flexDirection: "row",
+                flexWrap: "wrap",
+                gap: Spacing.sm,
+                marginBottom: Layout.sectionGap,
+              }}
+            >
+              {Object.entries(tagFilters).map(([key, choice]) => (
+                <TouchableOpacity
+                  key={key}
+                  onPress={() =>
+                    setTagFilters((f) => {
+                      const next = { ...f };
+                      delete next[key];
+                      return next;
+                    })
+                  }
+                  accessibilityLabel={`Remove filter ${tagFilterLabel(key, choice)}`}
+                  style={{
+                    flexDirection: "row",
+                    alignItems: "center",
+                    gap: 6,
+                    paddingLeft: 12,
+                    paddingRight: 10,
+                    paddingVertical: 6,
+                    borderRadius: BorderRadius.pill,
+                    backgroundColor: choice === "yes" ? Colors.category.teal.bg : Colors.surfaceMuted,
+                  }}
+                >
+                  <Text
+                    style={[
+                      Typography.chip,
+                      { color: choice === "yes" ? Colors.category.teal.text : Colors.textPrimary },
+                    ]}
+                  >
+                    {tagFilterLabel(key, choice)}
+                  </Text>
+                  <X size={13} color={Colors.textSecondary} strokeWidth={2} />
+                </TouchableOpacity>
+              ))}
+              <TouchableOpacity onPress={() => setTagFilters({})} style={{ paddingVertical: 6, paddingHorizontal: 4 }}>
+                <Text style={[Typography.chip, { color: Colors.primary }]}>Clear</Text>
+              </TouchableOpacity>
+            </View>
+          )}
 
           {/* Filter Chips */}
           <ScrollView
@@ -657,6 +769,14 @@ function HomeScreen() {
       ) : (
         renderEmptyState()
       )}
+
+      <TagFilterSheet
+        visible={showTagFilters}
+        filters={tagFilters}
+        countFor={(tags) => opportunities.filter((opp) => matchesFilters(opp, tags)).length}
+        onApply={setTagFilters}
+        onClose={() => setShowTagFilters(false)}
+      />
 
       {dateSheetSeries && (
         <DateSelectionSheet
