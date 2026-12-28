@@ -27,6 +27,10 @@ import {
   isDeliveryType,
 } from '@/components/DeliveryDetails';
 import { MAX_CUSTOM_TAGS } from '@/constants/requirements';
+import { FormHeader } from '@/components/FormHeader';
+import { CapacityFields, CapacityForm, capacityColumns, validateCapacity } from '@/components/CapacityFields';
+
+const EMPTY_CAPACITY: CapacityForm = { target: '', overflow: false, limit: '' };
 
 interface PostOpportunityModalProps {
   visible: boolean;
@@ -69,7 +73,7 @@ export function PostOpportunityModal({
   const [type, setType] = useState<string | null>(null);
   const [location, setLocation] = useState('');
   const [startsAt, setStartsAt] = useState<Date>(new Date());
-  const [volunteersNeeded, setVolunteersNeeded] = useState('');
+  const [capacity, setCapacity] = useState<CapacityForm>(EMPTY_CAPACITY);
   const [featured, setFeatured] = useState(false);
   const [requirements, setRequirements] = useState<string[]>([]);
   const [customTags, setCustomTags] = useState<string[]>([]);
@@ -78,7 +82,6 @@ export function PostOpportunityModal({
   const [dropoff, setDropoff] = useState('');
   const [deliveryHours, setDeliveryHours] = useState('');
   const [signupMode, setSignupMode] = useState<'review' | 'auto_confirm'>('review');
-  const [maxVolunteers, setMaxVolunteers] = useState('');
   const [requiresAdditionalInfo, setRequiresAdditionalInfo] = useState(false);
   const [additionalInfoPrompt, setAdditionalInfoPrompt] = useState('');
   const [showDatePicker, setShowDatePicker] = useState(false);
@@ -131,13 +134,12 @@ export function PostOpportunityModal({
     }
   };
 
-  const handleSubmitSingle = async (volunteersNeededNum: number, maxVolunteersNum: number | null) => {
+  const handleSubmitSingle = async (capacityCols: ReturnType<typeof capacityColumns>) => {
     if (featured) {
       await clearOtherFlagships(charityId);
     }
 
     // Insert opportunity with charity_id linking to the charity
-    // target_volunteers is the single source of truth for volunteer count
     const { error: insertError } = await supabase.from('opportunities').insert({
       charity_id: charityId,
       title: title.trim(),
@@ -148,8 +150,7 @@ export function PostOpportunityModal({
       status: 'active',
       featured,
       signup_mode: signupMode,
-      target_volunteers: volunteersNeededNum,
-      max_volunteers: maxVolunteersNum,
+      ...capacityCols,
       requires_additional_info: requiresAdditionalInfo,
       additional_info_prompt: requiresAdditionalInfo ? additionalInfoPrompt.trim() || null : null,
       requirements,
@@ -162,7 +163,7 @@ export function PostOpportunityModal({
     }
   };
 
-  const handleSubmitSeries = async (volunteersNeededNum: number, maxVolunteersNum: number | null): Promise<string> => {
+  const handleSubmitSeries = async (capacityCols: ReturnType<typeof capacityColumns>): Promise<string> => {
     const templateTimeString = `${String(templateTime.getHours()).padStart(2, '0')}:${String(
       templateTime.getMinutes()
     ).padStart(2, '0')}:00`;
@@ -174,8 +175,7 @@ export function PostOpportunityModal({
       type: type!.toLowerCase(),
       latitude: null,
       longitude: null,
-      target_volunteers: volunteersNeededNum,
-      max_volunteers: maxVolunteersNum,
+      ...capacityCols,
       signup_mode: signupMode,
       featured,
       requirements,
@@ -270,29 +270,12 @@ export function PostOpportunityModal({
       return;
     }
 
-    if (!volunteersNeeded.trim()) {
-      setError('Volunteers needed is required');
+    const capacityError = validateCapacity(capacity);
+    if (capacityError) {
+      setError(capacityError);
       return;
     }
-
-    const volunteersNeededNum = parseInt(volunteersNeeded, 10);
-    if (isNaN(volunteersNeededNum) || volunteersNeededNum < 1) {
-      setError('Volunteers needed must be at least 1');
-      return;
-    }
-
-    // Parse optional max_volunteers
-    const maxVolunteersNum = maxVolunteers.trim() ? parseInt(maxVolunteers, 10) : null;
-    if (maxVolunteersNum !== null && (isNaN(maxVolunteersNum) || maxVolunteersNum < 1)) {
-      setError('Max volunteers must be at least 1');
-      return;
-    }
-
-    // Validate that max_volunteers >= target_volunteers
-    if (maxVolunteersNum !== null && maxVolunteersNum < volunteersNeededNum) {
-      setError(`Max volunteers (${maxVolunteersNum}) must be at least the target volunteers (${volunteersNeededNum})`);
-      return;
-    }
+    const capacityCols = capacityColumns(capacity);
 
     if (repeatEvent) {
       if (generateWeeksAhead < 1 || generateWeeksAhead > 52) {
@@ -318,9 +301,9 @@ export function PostOpportunityModal({
 
       let successMessage: string | null = null;
       if (repeatEvent) {
-        successMessage = await handleSubmitSeries(volunteersNeededNum, maxVolunteersNum);
+        successMessage = await handleSubmitSeries(capacityCols);
       } else {
-        await handleSubmitSingle(volunteersNeededNum, maxVolunteersNum);
+        await handleSubmitSingle(capacityCols);
       }
 
       await haptics.success();
@@ -345,7 +328,7 @@ export function PostOpportunityModal({
     setType(null);
     setLocation('');
     setStartsAt(new Date());
-    setVolunteersNeeded('');
+    setCapacity(EMPTY_CAPACITY);
     setFeatured(false);
     setRequirements([]);
     setCustomTags([]);
@@ -354,7 +337,6 @@ export function PostOpportunityModal({
     setDropoff('');
     setDeliveryHours('');
     setSignupMode('review');
-    setMaxVolunteers('');
     setRequiresAdditionalInfo(false);
     setAdditionalInfoPrompt('');
     setError(null);
@@ -397,27 +379,12 @@ export function PostOpportunityModal({
         behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
         style={{ flex: 1, backgroundColor: Colors.cardBg }}
       >
-        {/* Header */}
-        <View
-          style={{
-            paddingHorizontal: Spacing.lg,
-            paddingVertical: Spacing.lg,
-            flexDirection: 'row',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            borderBottomWidth: 1,
-            borderBottomColor: Colors.surfaceMuted,
-          }}
-        >
-          <ThemedText type="h3" style={{ color: Colors.textPrimary, flex: 1 }}>
-            Post Opportunity
-          </ThemedText>
-          <TouchableOpacity onPress={handleClose} disabled={loading}>
-            <ThemedText style={{ color: Colors.primary, fontSize: 16 }}>
-              ✕
-            </ThemedText>
-          </TouchableOpacity>
-        </View>
+        <FormHeader
+          title="Post an opportunity"
+          subtitle="Tell volunteers what you need help with."
+          onClose={handleClose}
+          disabled={loading}
+        />
 
         {/* Content */}
         <ScrollView
@@ -873,15 +840,8 @@ export function PostOpportunityModal({
                 </>
               )}
 
-              {/* Volunteers Needed */}
-              <Input
-                label="Volunteers Needed *"
-                placeholder="e.g., 10"
-                value={volunteersNeeded}
-                onChangeText={setVolunteersNeeded}
-                keyboardType="number-pad"
-                editable={!loading}
-              />
+              {/* How many volunteers: needed, extra welcome?, upper limit */}
+              <CapacityFields form={capacity} onChange={setCapacity} disabled={loading} />
 
               {/* What does this need? */}
               <RequirementsPicker
@@ -1023,16 +983,6 @@ export function PostOpportunityModal({
                   </TouchableOpacity>
                 </View>
               </View>
-
-              {/* Max Volunteers (Hard Cap) */}
-              <Input
-                label="Max Volunteers (Hard Cap) - Optional"
-                placeholder="Leave blank for unlimited"
-                value={maxVolunteers}
-                onChangeText={setMaxVolunteers}
-                keyboardType="number-pad"
-                editable={!loading}
-              />
 
               {/* Additional Information Toggle */}
               <View>

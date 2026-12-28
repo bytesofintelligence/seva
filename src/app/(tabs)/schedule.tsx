@@ -14,6 +14,10 @@ import {
   PAST_STATUSES,
 } from '@/types/status';
 import { withRoleGuard } from '@/components/auth/RoleGate';
+import { CapacityRow, capacityLimit, groupSizeHint, maxGroupSize } from '@/lib/capacity';
+
+// Statuses whose group already holds places in volunteers_count.
+const HOLDS_PLACES: ApplicationStatus[] = ['confirmed', 'approved', 'in_progress', 'completed'];
 
 interface Application {
   id: string;
@@ -62,6 +66,10 @@ function ScheduleScreen() {
   const [activeTab, setActiveTab] = useState<'upcoming' | 'past'>('upcoming');
   const [editingAppId, setEditingAppId] = useState<string | null>(null);
   const [editPartySize, setEditPartySize] = useState(1);
+  // Biggest the group can become right now, and a line explaining why.
+  const [editMax, setEditMax] = useState(1);
+  const [editHint, setEditHint] = useState<string | null>(null);
+  const [editLoading, setEditLoading] = useState(false);
 
   const fetchApplications = useCallback(async () => {
     if (!session?.user.id) return;
@@ -193,6 +201,50 @@ function ScheduleScreen() {
     }
   };
 
+  // Opening Edit fetches fresh numbers so + stops at what's actually left.
+  // The database (036) still has the final say when saving.
+  const startEditing = async (item: Application) => {
+    setEditingAppId(item.id);
+    setEditPartySize(item.party_size);
+    setEditMax(item.party_size);
+    setEditHint(null);
+    setEditLoading(true);
+    try {
+      const oppId = item.opportunities?.id;
+      if (!oppId) return;
+      const [{ data: opp }, { data: countData }] = await Promise.all([
+        supabase
+          .from('opportunities')
+          .select('target_volunteers, max_volunteers, allow_overflow, signups_paused')
+          .eq('id', oppId)
+          .single(),
+        supabase.from('opportunity_volunteer_counts').select('volunteers_count').eq('id', oppId).maybeSingle(),
+      ]);
+      if (!opp) return;
+      const row = opp as CapacityRow;
+      const count = countData?.volunteers_count ?? 0;
+      // A pending sign-up doesn't hold places yet, so nothing of ours to add back.
+      const own = HOLDS_PLACES.includes(item.status) ? item.party_size : 0;
+      const room = maxGroupSize(row, count, own);
+      const smallerOnly = item.party_size > 1 ? ' You can still make your group smaller.' : '';
+
+      if (row.signups_paused) {
+        setEditMax(item.party_size);
+        setEditHint(`Sign-ups are paused, so you can't add more people right now.${smallerOnly}`);
+      } else if (room <= item.party_size) {
+        setEditMax(item.party_size);
+        setEditHint(`This session is full, so you can't add more people.${smallerOnly}`);
+      } else {
+        setEditMax(room);
+        setEditHint(groupSizeHint(room, capacityLimit(row) !== null));
+      }
+    } catch (err) {
+      console.error('Error loading places left:', err);
+    } finally {
+      setEditLoading(false);
+    }
+  };
+
   const handleEditSave = async (appId: string, newPartySize: number) => {
     try {
       await haptics.medium();
@@ -210,10 +262,10 @@ function ScheduleScreen() {
     } catch (err: any) {
       console.error('Error updating application:', err);
       await haptics.warning();
-      // P0001 is the capacity check in the database (migration 029); its
-      // message is written for the volunteer, e.g. "Only 1 spot left...".
+      // P0001 is the capacity / pause check in the database (029, 036); its
+      // message is written for the volunteer, e.g. "You can bring up to 3...".
       Alert.alert(
-        err?.code === 'P0001' ? 'Not enough spots' : 'Error',
+        err?.code === 'P0001' ? 'Not enough room' : 'Error',
         err?.code === 'P0001' && err?.message ? err.message : 'Failed to update application'
       );
     }
@@ -432,10 +484,7 @@ function ScheduleScreen() {
               >
                 {canEdit && (
                   <TouchableOpacity
-                    onPress={() => {
-                      setEditingAppId(item.id);
-                      setEditPartySize(item.party_size);
-                    }}
+                    onPress={() => startEditing(item)}
                     style={{
                       flex: 1,
                       paddingHorizontal: Spacing.md,
@@ -523,7 +572,10 @@ function ScheduleScreen() {
             >
               <TouchableOpacity
                 onPress={() => setEditPartySize(Math.max(1, editPartySize - 1))}
+                disabled={editPartySize <= 1}
+                accessibilityLabel="One fewer person"
                 style={{
+                  opacity: editPartySize <= 1 ? 0.35 : 1,
                   width: 40,
                   height: 40,
                   borderRadius: BorderRadius.md,
@@ -548,8 +600,11 @@ function ScheduleScreen() {
               </ThemedText>
 
               <TouchableOpacity
-                onPress={() => setEditPartySize(Math.min(20, editPartySize + 1))}
+                onPress={() => setEditPartySize(Math.min(editMax, editPartySize + 1))}
+                disabled={editLoading || editPartySize >= editMax}
+                accessibilityLabel="One more person"
                 style={{
+                  opacity: editLoading || editPartySize >= editMax ? 0.35 : 1,
                   width: 40,
                   height: 40,
                   borderRadius: BorderRadius.md,
@@ -561,6 +616,20 @@ function ScheduleScreen() {
                 <ThemedText style={{ fontSize: 18, fontWeight: '600' }}>+</ThemedText>
               </TouchableOpacity>
             </View>
+
+            {(editLoading || editHint) && (
+              <ThemedText
+                style={{
+                  color: Colors.textSecondary,
+                  fontSize: 12,
+                  textAlign: 'center',
+                  marginTop: -Spacing.sm,
+                  marginBottom: Spacing.lg,
+                }}
+              >
+                {editLoading ? 'Checking places left…' : editHint}
+              </ThemedText>
+            )}
 
             {/* Action Buttons */}
             <View style={{ flexDirection: 'row', gap: Spacing.sm }}>

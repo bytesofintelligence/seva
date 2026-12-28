@@ -27,7 +27,18 @@ import {
   minutesToHoursText,
 } from '@/components/DeliveryDetails';
 import { MAX_CUSTOM_TAGS } from '@/constants/requirements';
+import {
+  CapacityFields,
+  CapacityForm,
+  capacityColumns,
+  capacityFormFrom,
+  confirmCapacityChange,
+  formLimit,
+  validateCapacity,
+} from '@/components/CapacityFields';
 import { withRoleGuard } from '@/components/auth/RoleGate';
+import { FormHeader } from '@/components/FormHeader';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 const OPPORTUNITY_TYPES = ['Delivery', 'On-site', 'Remote', 'Hybrid'];
 
@@ -38,6 +49,8 @@ interface SeriesTemplate {
   type: string | null;
   target_volunteers: number | null;
   max_volunteers: number | null;
+  allow_overflow?: boolean;
+  signups_paused?: boolean;
   signup_mode: 'review' | 'auto_confirm';
   featured: boolean;
   requirements?: string[];
@@ -50,6 +63,7 @@ interface SeriesTemplate {
 
 function EditSeriesTemplateScreen() {
   const router = useRouter();
+  const insets = useSafeAreaInsets();
   const { id } = useLocalSearchParams<{ id: string }>();
 
   const [loading, setLoading] = useState(true);
@@ -65,8 +79,16 @@ function EditSeriesTemplateScreen() {
   const [description, setDescription] = useState('');
   const [type, setType] = useState<string | null>(null);
   const [location, setLocation] = useState('');
-  const [volunteersNeeded, setVolunteersNeeded] = useState('');
-  const [maxVolunteers, setMaxVolunteers] = useState('');
+  const [capacity, setCapacity] = useState<CapacityForm>({ target: '', overflow: false, limit: '' });
+  const [paused, setPaused] = useState(false);
+  // The template's pause as saved: "This week only" leaves it alone, so
+  // pausing one week doesn't pause every week generated after it.
+  const [templatePaused, setTemplatePaused] = useState(false);
+  // Signed up (app + offline) for the next session, and the most on any
+  // upcoming session, to warn before a limit drops below them.
+  const [nextCount, setNextCount] = useState(0);
+  const [maxFutureCount, setMaxFutureCount] = useState(0);
+  const [nextDateLabel, setNextDateLabel] = useState<string | null>(null);
   const [featured, setFeatured] = useState(false);
   const [requirements, setRequirements] = useState<string[]>([]);
   const [customTags, setCustomTags] = useState<string[]>([]);
@@ -99,8 +121,9 @@ function EditSeriesTemplateScreen() {
       setDescription(template.description || '');
       setType(template.type ? template.type.charAt(0).toUpperCase() + template.type.slice(1) : null);
       setLocation(template.location || '');
-      setVolunteersNeeded(template.target_volunteers ? String(template.target_volunteers) : '');
-      setMaxVolunteers(template.max_volunteers ? String(template.max_volunteers) : '');
+      setCapacity(capacityFormFrom(template));
+      setPaused(!!template.signups_paused);
+      setTemplatePaused(!!template.signups_paused);
       setFeatured(!!template.featured);
       setRequirements(template.requirements ?? []);
       setCustomTags(template.custom_tags ?? []);
@@ -110,17 +133,36 @@ function EditSeriesTemplateScreen() {
       setDeliveryHours(minutesToHoursText(template.duration_minutes));
       setSignupMode(template.signup_mode || 'review');
 
-      const { data: nextOcc } = await supabase
+      const { data: futureOccs } = await supabase
         .from('opportunities')
-        .select('id')
+        .select('id, starts_at')
         .eq('series_id', id)
         .eq('status', 'active')
         .gt('starts_at', new Date().toISOString())
-        .order('starts_at', { ascending: true })
-        .limit(1)
-        .single();
+        .order('starts_at', { ascending: true });
 
+      const nextOcc = futureOccs?.[0] ?? null;
       setNearestOccurrenceId(nextOcc?.id || null);
+      setNextDateLabel(
+        nextOcc?.starts_at
+          ? new Date(nextOcc.starts_at).toLocaleDateString('en-GB', {
+              weekday: 'short',
+              day: 'numeric',
+              month: 'short',
+              timeZone: 'Europe/London',
+            })
+          : null
+      );
+
+      if (futureOccs && futureOccs.length > 0) {
+        const { data: counts } = await supabase
+          .from('opportunity_volunteer_counts')
+          .select('id, volunteers_count')
+          .in('id', futureOccs.map((o) => o.id));
+        const byId = new Map((counts ?? []).map((c) => [c.id, c.volunteers_count as number]));
+        setNextCount(byId.get(futureOccs[0].id) ?? 0);
+        setMaxFutureCount(Math.max(0, ...futureOccs.map((o) => byId.get(o.id) ?? 0)));
+      }
       setLoading(false);
     };
 
@@ -128,16 +170,13 @@ function EditSeriesTemplateScreen() {
   }, [id]);
 
   const buildFields = () => {
-    const volunteersNeededNum = parseInt(volunteersNeeded, 10);
-    const maxVolunteersNum = maxVolunteers.trim() ? parseInt(maxVolunteers, 10) : null;
-
     return {
       title: title.trim(),
       description: description.trim() || null,
       type: type ? type.toLowerCase() : null,
       location: location.trim(),
-      target_volunteers: isNaN(volunteersNeededNum) ? null : volunteersNeededNum,
-      max_volunteers: maxVolunteersNum,
+      ...capacityColumns(capacity),
+      signups_paused: paused,
       signup_mode: signupMode,
       featured,
       requirements,
@@ -150,11 +189,7 @@ function EditSeriesTemplateScreen() {
     if (!title.trim()) return 'Title is required';
     if (!location.trim()) return 'Location is required';
     if (!type) return 'Opportunity type is required';
-    const volunteersNeededNum = parseInt(volunteersNeeded, 10);
-    if (!volunteersNeeded.trim() || isNaN(volunteersNeededNum) || volunteersNeededNum < 1) {
-      return 'Volunteers needed must be at least 1';
-    }
-    return null;
+    return validateCapacity(capacity);
   };
 
   const applyToThisWeekOnly = async (fields: ReturnType<typeof buildFields>) => {
@@ -210,6 +245,9 @@ function EditSeriesTemplateScreen() {
   };
 
   const saveWithScope = async (scope: 'this_week' | 'all_future') => {
+    const signedUp = scope === 'this_week' ? nextCount : maxFutureCount;
+    if (!(await confirmCapacityChange(formLimit(capacity), signedUp))) return;
+
     setSaving(true);
     try {
       const fields = buildFields();
@@ -222,7 +260,10 @@ function EditSeriesTemplateScreen() {
       // occurrences (via generate_series_occurrences) pick up the new values.
       const { error: seriesUpdateError } = await supabase
         .from('opportunity_series')
-        .update({ title: fields.title, template: fields })
+        .update({
+          title: fields.title,
+          template: { ...fields, signups_paused: scope === 'all_future' ? paused : templatePaused },
+        })
         .eq('id', id);
 
       if (seriesUpdateError) throw seriesUpdateError;
@@ -258,24 +299,12 @@ function EditSeriesTemplateScreen() {
       behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
       style={{ flex: 1, backgroundColor: Colors.cardBg }}
     >
-      <View
-        style={{
-          paddingHorizontal: Spacing.lg,
-          paddingVertical: Spacing.lg,
-          flexDirection: 'row',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          borderBottomWidth: 1,
-          borderBottomColor: Colors.surfaceMuted,
-        }}
-      >
-        <ThemedText type="title" style={{ color: Colors.textPrimary, flex: 1 }}>
-          Edit Series Template
-        </ThemedText>
-        <TouchableOpacity onPress={() => router.back()} disabled={saving}>
-          <ThemedText style={{ color: Colors.primary, fontSize: 16 }}>✕</ThemedText>
-        </TouchableOpacity>
-      </View>
+      <FormHeader
+        title="Edit weekly series"
+        subtitle="When you save, choose this week only or every upcoming week."
+        onClose={() => router.back()}
+        disabled={saving}
+      />
 
       <ScrollView contentContainerStyle={{ padding: Spacing.lg, gap: Spacing.lg }}>
         <Input label="Opportunity Title *" value={title} onChangeText={setTitle} editable={!saving} />
@@ -345,8 +374,21 @@ function EditSeriesTemplateScreen() {
             disabled={saving}
           />
         )}
-        <Input label="Volunteers Needed *" value={volunteersNeeded} onChangeText={setVolunteersNeeded} keyboardType="number-pad" editable={!saving} />
-        <Input label="Max Volunteers (Hard Cap) - Optional" value={maxVolunteers} onChangeText={setMaxVolunteers} keyboardType="number-pad" editable={!saving} />
+        <CapacityFields
+          form={capacity}
+          onChange={setCapacity}
+          disabled={saving}
+          live={{
+            appCount: nextCount,
+            reviewMode: signupMode === 'review',
+            paused,
+            onChangePaused: setPaused,
+            countLabel: nextDateLabel ? `next session (${nextDateLabel})` : 'no upcoming sessions',
+          }}
+        />
+        <ThemedText style={{ color: Colors.textSecondary, fontSize: 12, marginTop: -Spacing.sm }}>
+          To note people who signed up by phone for one week, edit that week from the series page.
+        </ThemedText>
 
         <RequirementsPicker
           selected={requirements}
@@ -411,7 +453,7 @@ function EditSeriesTemplateScreen() {
         )}
       </ScrollView>
 
-      <View style={{ paddingHorizontal: Spacing.lg, paddingVertical: Spacing.lg, borderTopWidth: 1, borderTopColor: Colors.surfaceMuted }}>
+      <View style={{ paddingHorizontal: Spacing.lg, paddingTop: Spacing.lg, paddingBottom: insets.bottom + Spacing.lg, borderTopWidth: 1, borderTopColor: Colors.surfaceMuted }}>
         {saving ? (
           <ActivityIndicator size="small" color={Colors.primary} />
         ) : (

@@ -27,12 +27,25 @@ import {
   minutesToHoursText,
 } from '@/components/DeliveryDetails';
 import { MAX_CUSTOM_TAGS } from '@/constants/requirements';
+import {
+  CapacityFields,
+  CapacityForm,
+  capacityColumns,
+  capacityFormFrom,
+  confirmCapacityChange,
+  formLimit,
+  offlineColumn,
+  validateCapacity,
+} from '@/components/CapacityFields';
 import { withRoleGuard } from '@/components/auth/RoleGate';
+import { FormHeader } from '@/components/FormHeader';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 const OPPORTUNITY_TYPES = ['Delivery', 'On-site', 'Remote', 'Hybrid'];
 
 function EditOpportunityScreen() {
   const router = useRouter();
+  const insets = useSafeAreaInsets();
   const { id, duplicatedFrom } = useLocalSearchParams<{ id: string; duplicatedFrom?: string }>();
 
   const [loading, setLoading] = useState(true);
@@ -44,8 +57,11 @@ function EditOpportunityScreen() {
   const [type, setType] = useState<string | null>(null);
   const [location, setLocation] = useState('');
   const [startsAt, setStartsAt] = useState<Date | null>(null);
-  const [volunteersNeeded, setVolunteersNeeded] = useState('');
-  const [maxVolunteers, setMaxVolunteers] = useState('');
+  const [capacity, setCapacity] = useState<CapacityForm>({ target: '', overflow: false, limit: '' });
+  const [paused, setPaused] = useState(false);
+  const [offline, setOffline] = useState('');
+  // People with a place through the app (offline places not included).
+  const [appCount, setAppCount] = useState(0);
   const [featured, setFeatured] = useState(false);
   const [requirements, setRequirements] = useState<string[]>([]);
   const [customTags, setCustomTags] = useState<string[]>([]);
@@ -82,8 +98,9 @@ function EditOpportunityScreen() {
       setType(data.type ? data.type.charAt(0).toUpperCase() + data.type.slice(1) : null);
       setLocation(data.location || '');
       setStartsAt(data.starts_at ? new Date(data.starts_at) : null);
-      setVolunteersNeeded(data.target_volunteers ? String(data.target_volunteers) : '');
-      setMaxVolunteers(data.max_volunteers ? String(data.max_volunteers) : '');
+      setCapacity(capacityFormFrom(data));
+      setPaused(!!data.signups_paused);
+      setOffline(data.offline_signups ? String(data.offline_signups) : '');
       setFeatured(!!data.featured);
       setRequirements(data.requirements ?? []);
       setCustomTags(data.custom_tags ?? []);
@@ -94,6 +111,13 @@ function EditOpportunityScreen() {
       setSignupMode(data.signup_mode || 'review');
       setCharityId(data.charity_id);
       setOriginalStatus(data.status);
+
+      const { data: countData } = await supabase
+        .from('opportunity_volunteer_counts')
+        .select('volunteers_count')
+        .eq('id', id)
+        .maybeSingle();
+      setAppCount(Math.max(0, (countData?.volunteers_count ?? 0) - (data.offline_signups ?? 0)));
       setLoading(false);
     };
 
@@ -133,16 +157,14 @@ function EditOpportunityScreen() {
   };
 
   const buildFields = () => {
-    const volunteersNeededNum = parseInt(volunteersNeeded, 10);
-    const maxVolunteersNum = maxVolunteers.trim() ? parseInt(maxVolunteers, 10) : null;
-
     return {
       title: title.trim(),
       description: description.trim() || null,
       type: type ? type.toLowerCase() : null,
       location: location.trim(),
-      target_volunteers: isNaN(volunteersNeededNum) ? null : volunteersNeededNum,
-      max_volunteers: maxVolunteersNum,
+      ...capacityColumns(capacity),
+      signups_paused: paused,
+      ...offlineColumn(offline),
       featured,
       requirements,
       custom_tags: customTags,
@@ -156,12 +178,11 @@ function EditOpportunityScreen() {
     if (!title.trim()) return 'Title is required';
     if (!location.trim()) return 'Location is required';
     if (!type) return 'Opportunity type is required';
-    const volunteersNeededNum = parseInt(volunteersNeeded, 10);
-    if (!volunteersNeeded.trim() || isNaN(volunteersNeededNum) || volunteersNeededNum < 1) {
-      return 'Volunteers needed must be at least 1';
-    }
-    return null;
+    return validateCapacity(capacity, offline);
   };
+
+  // Everyone holding a place once this saves: app sign-ups + offline places.
+  const signedUpAfterSave = () => appCount + offlineColumn(offline).offline_signups;
 
   const handleSaveDraft = async () => {
     const validationError = validateCommon();
@@ -205,6 +226,7 @@ function EditOpportunityScreen() {
       setError('Pick a date and time before publishing');
       return;
     }
+    if (!(await confirmCapacityChange(formLimit(capacity), signedUpAfterSave()))) return;
 
     setSaving(true);
     setError(null);
@@ -241,6 +263,7 @@ function EditOpportunityScreen() {
       setError('Pick a date and time');
       return;
     }
+    if (!(await confirmCapacityChange(formLimit(capacity), signedUpAfterSave()))) return;
 
     setSaving(true);
     setError(null);
@@ -289,25 +312,16 @@ function EditOpportunityScreen() {
       behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
       style={{ flex: 1, backgroundColor: Colors.cardBg }}
     >
-      {/* Header */}
-      <View
-        style={{
-          paddingHorizontal: Spacing.lg,
-          paddingVertical: Spacing.lg,
-          flexDirection: 'row',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          borderBottomWidth: 1,
-          borderBottomColor: Colors.surfaceMuted,
-        }}
-      >
-        <ThemedText type="title" style={{ color: Colors.textPrimary, flex: 1 }}>
-          Edit Opportunity
-        </ThemedText>
-        <TouchableOpacity onPress={() => router.back()} disabled={saving}>
-          <ThemedText style={{ color: Colors.primary, fontSize: 16 }}>✕</ThemedText>
-        </TouchableOpacity>
-      </View>
+      <FormHeader
+        title={originalStatus === 'draft' ? 'Edit draft' : 'Edit opportunity'}
+        subtitle={
+          originalStatus === 'draft'
+            ? 'Not visible to volunteers until you publish it.'
+            : 'Volunteers see your changes as soon as you save.'
+        }
+        onClose={() => router.back()}
+        disabled={saving}
+      />
 
       <ScrollView contentContainerStyle={{ padding: Spacing.lg, gap: Spacing.lg }}>
         {!!duplicatedFrom && (
@@ -423,9 +437,24 @@ function EditOpportunityScreen() {
           </View>
         </View>
 
-        <Input label="Volunteers Needed *" placeholder="e.g., 10" value={volunteersNeeded} onChangeText={setVolunteersNeeded} keyboardType="number-pad" editable={!saving} />
-
-        <Input label="Max Volunteers (Hard Cap) - Optional" placeholder="Leave blank for unlimited" value={maxVolunteers} onChangeText={setMaxVolunteers} keyboardType="number-pad" editable={!saving} />
+        <CapacityFields
+          form={capacity}
+          onChange={setCapacity}
+          disabled={saving}
+          live={
+            // A draft has no sign-ups yet, so nothing to count or pause.
+            originalStatus === 'draft'
+              ? undefined
+              : {
+                  appCount,
+                  reviewMode: signupMode === 'review',
+                  paused,
+                  onChangePaused: setPaused,
+                  offline,
+                  onChangeOffline: setOffline,
+                }
+          }
+        />
 
         <RequirementsPicker
           selected={requirements}
@@ -490,7 +519,7 @@ function EditOpportunityScreen() {
         )}
       </ScrollView>
 
-      <View style={{ paddingHorizontal: Spacing.lg, paddingVertical: Spacing.lg, gap: Spacing.md, borderTopWidth: 1, borderTopColor: Colors.surfaceMuted }}>
+      <View style={{ paddingHorizontal: Spacing.lg, paddingTop: Spacing.lg, paddingBottom: insets.bottom + Spacing.lg, gap: Spacing.md, borderTopWidth: 1, borderTopColor: Colors.surfaceMuted }}>
         {saving ? (
           <ActivityIndicator size="small" color={Colors.primary} />
         ) : (

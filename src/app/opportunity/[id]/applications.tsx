@@ -11,6 +11,7 @@ import { supabase } from '@/lib/supabase';
 import { ApplicationStatus } from '@/types/status';
 import { withRoleGuard } from '@/components/auth/RoleGate';
 import { ApplicantSkills } from '@/components/Requirements';
+import { allowsOverflow, capacityLimit } from '@/lib/capacity';
 
 interface Application {
   id: string;
@@ -33,6 +34,10 @@ interface Opportunity {
   id: string;
   title: string;
   target_volunteers: number | null;
+  max_volunteers: number | null;
+  allow_overflow: boolean | null;
+  signups_paused: boolean | null;
+  offline_signups: number | null;
   signup_mode: 'review' | 'auto_confirm';
   requirements: string[] | null;
 }
@@ -63,7 +68,7 @@ function ApplicationsScreen() {
       // Fetch opportunity data
       const { data: oppData, error: oppError } = await supabase
         .from('opportunities')
-        .select('id, title, target_volunteers, signup_mode, requirements')
+        .select('id, title, target_volunteers, max_volunteers, allow_overflow, signups_paused, offline_signups, signup_mode, requirements')
         .eq('id', opportunityId)
         .single();
 
@@ -171,6 +176,14 @@ function ApplicationsScreen() {
         throw new Error('This application could not be updated. Please refresh and try again.');
       }
 
+      // Places filled changed: refresh the count from the view.
+      const { data: freshStats } = await supabase
+        .from('opportunity_volunteer_counts')
+        .select('volunteers_count, signups_count')
+        .eq('id', opportunityId)
+        .single();
+      if (freshStats) setOpportunityStats(freshStats);
+
       // Success feedback
       await haptics.success();
       const action = newStatus === 'approved' ? 'Approved' : 'Rejected';
@@ -185,9 +198,17 @@ function ApplicationsScreen() {
       setApplications(originalApplications);
       setOpportunity(originalOpportunity);
 
-      // Error feedback
+      // Error feedback. P0001 = no room left (036): accepting would pass the
+      // limit, so point the coordinator at where to raise it.
       await haptics.warning();
-      Alert.alert('Error', err?.message || 'Failed to update application');
+      if (err?.code === 'P0001') {
+        Alert.alert(
+          'No room left',
+          `${err.message}. To accept more people, raise the limit (or allow extra volunteers) with the pencil on this opportunity.`
+        );
+      } else {
+        Alert.alert('Error', err?.message || 'Failed to update application');
+      }
     } finally {
       setUpdatingId(null);
     }
@@ -528,7 +549,20 @@ function ApplicationsScreen() {
   // Use volunteer count from view (source of truth)
   const volunteersCount = opportunityStats?.volunteers_count || 0;
   const targetVolunteers = opportunity?.target_volunteers || 0;
-  const spotsLeft = Math.max(0, targetVolunteers - volunteersCount);
+  // One line under the numbers: how the limit works, offline places, pause.
+  const capacityNotes = opportunity
+    ? [
+        allowsOverflow(opportunity)
+          ? capacityLimit(opportunity) === null
+            ? 'Extra volunteers welcome, no limit'
+            : `Extra volunteers welcome, up to ${capacityLimit(opportunity)}`
+          : `Sign-ups stop at ${targetVolunteers}`,
+        opportunity.offline_signups ? `${opportunity.offline_signups} signed up offline` : null,
+        opportunity.signups_paused ? '⏸ Sign-ups paused' : null,
+      ]
+        .filter(Boolean)
+        .join(' · ')
+    : '';
 
   return (
     <Screen scrollable padding="lg">
@@ -634,6 +668,11 @@ function ApplicationsScreen() {
             </ThemedText>
           </View>
         </View>
+        {!!capacityNotes && (
+          <ThemedText style={{ color: Colors.textSecondary, fontSize: 12, marginTop: Spacing.md }}>
+            {capacityNotes}
+          </ThemedText>
+        )}
       </Card>
 
       {/* Applications List */}

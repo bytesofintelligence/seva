@@ -18,6 +18,35 @@ import { useAuth } from '@/context/auth-context';
 import { ApplicationStatus } from '@/types/status';
 import { isValidPhone } from '@/lib/phone';
 import { Requirement, missingRequirements } from '@/constants/requirements';
+import {
+  CapacityRow,
+  MAX_GROUP_SIZE,
+  capacityLimit,
+  groupSizeHint,
+  maxGroupSize,
+  volunteerAvailability,
+} from '@/lib/capacity';
+
+const CAPACITY_COLUMNS = 'target_volunteers, max_volunteers, allow_overflow, signups_paused, status, starts_at';
+
+/** Fresh numbers: the biggest group allowed now, or why sign-ups are closed. */
+async function loadRoom(opportunityId: string) {
+  const [{ data: opp }, { data: countData }] = await Promise.all([
+    supabase.from('opportunities').select(CAPACITY_COLUMNS).eq('id', opportunityId).single(),
+    supabase.from('opportunity_volunteer_counts').select('volunteers_count').eq('id', opportunityId).maybeSingle(),
+  ]);
+  if (!opp) return null;
+  const row = opp as CapacityRow;
+  const count = countData?.volunteers_count ?? 0;
+  const availability = volunteerAvailability(row, count);
+  return {
+    // A withdrawn sign-up holds no place, so a re-apply starts from zero too.
+    maxGroup: maxGroupSize(row, count, 0),
+    limited: capacityLimit(row) !== null,
+    closedMessage: availability.state === 'open' ? null : availability.message,
+    closedTitle: availability.state === 'open' ? null : availability.label,
+  };
+}
 
 interface ApplicationModalProps {
   visible: boolean;
@@ -46,7 +75,13 @@ export function ApplicationModal({
   const [additionalInfoPrompt, setAdditionalInfoPrompt] = useState('');
   const [loadingOpportunity, setLoadingOpportunity] = useState(true);
   const [applicationStatus, setApplicationStatus] = useState<ApplicationStatus | null>(null);
-  const [targetVolunteers, setTargetVolunteers] = useState<number | null>(null);
+  // Biggest group this sign-up can be right now (places left, at most 20),
+  // and whether that comes from a real limit (vs. the 20-per-sign-up cap).
+  const [maxGroup, setMaxGroup] = useState(MAX_GROUP_SIZE);
+  const [limited, setLimited] = useState(false);
+  // Set when the session is full / paused / over: the form isn't shown.
+  const [closed, setClosed] = useState<{ title: string; message: string } | null>(null);
+  const [errorTitle, setErrorTitle] = useState('Something went wrong');
   const [editingPartySize, setEditingPartySize] = useState(false);
   // Charities need a way to reach volunteers on the day. Older accounts (and
   // anyone who skipped onboarding) may have no phone yet, so ask for it here.
@@ -67,7 +102,7 @@ export function ApplicationModal({
     try {
       const { data, error: oppError } = await supabase
         .from('opportunities')
-        .select('requires_additional_info, additional_info_prompt, target_volunteers, requirements')
+        .select('requires_additional_info, additional_info_prompt, requirements')
         .eq('id', opportunityId)
         .single();
 
@@ -75,7 +110,7 @@ export function ApplicationModal({
 
       setRequiresAdditionalInfo(data?.requires_additional_info || false);
       setAdditionalInfoPrompt(data?.additional_info_prompt || '');
-      setTargetVolunteers(data?.target_volunteers || null);
+      await refreshRoom();
 
       if (session?.user.id) {
         const { data: profileData } = await supabase
@@ -93,6 +128,20 @@ export function ApplicationModal({
     }
   };
 
+  const refreshRoom = async () => {
+    const room = await loadRoom(opportunityId);
+    if (!room) return;
+    setMaxGroup(room.maxGroup);
+    setLimited(room.limited);
+    setClosed(room.closedMessage ? { title: room.closedTitle ?? 'Not available', message: room.closedMessage } : null);
+    // Keep the chosen group within what's left.
+    setPartySize((size) => {
+      const clamped = Math.max(1, Math.min(size, room.maxGroup || 1));
+      setPartySizeInput(String(clamped));
+      return clamped;
+    });
+  };
+
   // Reset form state when modal closes
   useEffect(() => {
     if (!visible) {
@@ -107,12 +156,15 @@ export function ApplicationModal({
       setNeedsPhone(false);
       setPhone('');
       setNotOnProfile([]);
+      setMaxGroup(MAX_GROUP_SIZE);
+      setLimited(false);
+      setClosed(null);
+      setErrorTitle('Something went wrong');
     }
   }, [visible]);
 
   const handlePartySize = (newSize: number) => {
-    const max = targetVolunteers || 999;
-    if (newSize >= 1 && newSize <= max) {
+    if (newSize >= 1 && newSize <= maxGroup) {
       setPartySize(newSize);
       setPartySizeInput(newSize.toString());
     }
@@ -122,19 +174,16 @@ export function ApplicationModal({
     setPartySizeInput(text);
     const num = parseInt(text, 10);
     if (!isNaN(num) && num >= 1) {
-      const max = targetVolunteers || 999;
-      if (num <= max) {
-        setPartySize(num);
-      }
+      setPartySize(Math.min(num, maxGroup));
     }
   };
 
+  // Typed numbers are pulled back into 1..maxGroup when the box closes.
   const finishEditingPartySize = () => {
     const num = parseInt(partySizeInput, 10);
-    if (isNaN(num) || num < 1) {
-      setPartySizeInput('1');
-      setPartySize(1);
-    }
+    const clamped = isNaN(num) || num < 1 ? 1 : Math.min(num, maxGroup);
+    setPartySizeInput(String(clamped));
+    setPartySize(clamped);
     setEditingPartySize(false);
   };
 
@@ -196,10 +245,9 @@ export function ApplicationModal({
       if (checkError) {
         throw checkError;
       }
-      // Fetch opportunity details (signup_mode, target_volunteers, max_volunteers) - already fetched, but fetch again for fresh data
       const { data: opportunityData, error: oppError } = await supabase
         .from('opportunities')
-        .select('signup_mode, target_volunteers, max_volunteers')
+        .select('signup_mode')
         .eq('id', opportunityId)
         .single();
 
@@ -207,34 +255,29 @@ export function ApplicationModal({
         throw oppError;
       }
 
-      const { signup_mode, target_volunteers, max_volunteers } = opportunityData || {};
+      const { signup_mode } = opportunityData || {};
 
-      // Determine effective cap: use max_volunteers if set, otherwise use target_volunteers (no overbooking)
-      const effectiveCap = max_volunteers !== null ? max_volunteers : target_volunteers;
-
-      // Check volunteer cap
-      if (effectiveCap !== null) {
-        const { data: countData, error: countError } = await supabase
-          .from('opportunity_volunteer_counts')
-          .select('volunteers_count')
-          .eq('id', opportunityId)
-          .single();
-
-        if (countError && countError.code !== 'PGRST116') {
-          throw countError;
-        }
-
-        const currentCount = countData?.volunteers_count || 0;
-        const newTotal = currentCount + partySize;
-
-        if (newTotal > effectiveCap) {
-          const spotsRemaining = Math.max(0, effectiveCap - currentCount);
-          setError(
-            `Only ${spotsRemaining} spot${spotsRemaining === 1 ? '' : 's'} remaining for this opportunity (you're trying to register ${partySize} people).`
-          );
-          setState('error');
-          return;
-        }
+      // Fresh check of the room left, for a friendly answer before saving.
+      // The database (036) has the final say either way.
+      const room = await loadRoom(opportunityId);
+      if (room?.closedMessage) {
+        setClosed({ title: room.closedTitle ?? 'Not available', message: room.closedMessage });
+        setState('form');
+        await haptics.warning();
+        return;
+      }
+      if (room && partySize > room.maxGroup) {
+        setMaxGroup(room.maxGroup);
+        setLimited(room.limited);
+        setPartySize(room.maxGroup);
+        setPartySizeInput(String(room.maxGroup));
+        setErrorTitle('Not quite enough room');
+        setError(
+          `Some spots have just been taken. ${groupSizeHint(room.maxGroup, room.limited) ?? ''} We've set your group to ${room.maxGroup}; tap Try Again to offer that.`
+        );
+        setState('error');
+        await haptics.warning();
+        return;
       }
 
       // Determine status based on signup_mode
@@ -299,6 +342,12 @@ export function ApplicationModal({
       }, 2000);
     } catch (err: any) {
       console.error('Error submitting application:', err);
+      // P0001 = capacity / pause rules in the database (029, 036); their
+      // messages are written for volunteers. Refresh the numbers for a retry.
+      if (err?.code === 'P0001') {
+        setErrorTitle(String(err?.message).includes('paused') ? 'Sign-ups paused' : 'Not quite enough room');
+        refreshRoom();
+      }
       // 23505 = the one-sign-up-per-opportunity unique index (a double submit).
       setError(
         err?.code === '23505'
@@ -357,8 +406,26 @@ export function ApplicationModal({
             gap: Spacing.lg,
           }}
         >
+          {state === 'form' && loadingOpportunity && (
+            <View style={{ paddingVertical: Spacing.xxl, alignItems: 'center' }}>
+              <ActivityIndicator size="large" color={Colors.primary} />
+            </View>
+          )}
+
+          {/* Full, paused or over: explain instead of showing the form */}
+          {state === 'form' && !loadingOpportunity && closed && (
+            <View style={{ alignItems: 'center', paddingVertical: Spacing.xl, gap: Spacing.md }}>
+              <ThemedText type="h2" style={{ textAlign: 'center', color: Colors.textPrimary }}>
+                {closed.title}
+              </ThemedText>
+              <ThemedText style={{ textAlign: 'center', color: Colors.textSecondary, fontSize: 14 }}>
+                {closed.message}
+              </ThemedText>
+            </View>
+          )}
+
           {/* Form State */}
-          {state === 'form' && (
+          {state === 'form' && !loadingOpportunity && !closed && (
             <>
               <View>
                 <ThemedText style={{ color: Colors.textSecondary, marginBottom: Spacing.md }}>
@@ -404,10 +471,13 @@ export function ApplicationModal({
                 >
                   <TouchableOpacity
                     onPress={() => handlePartySize(partySize - 1)}
+                    disabled={partySize <= 1}
+                    accessibilityLabel="One fewer person"
                     style={{
                       width: 44,
                       height: 44,
                       borderRadius: 22,
+                      opacity: partySize <= 1 ? 0.35 : 1,
                       backgroundColor: Colors.primary,
                       alignItems: 'center',
                       justifyContent: 'center',
@@ -469,10 +539,13 @@ export function ApplicationModal({
 
                   <TouchableOpacity
                     onPress={() => handlePartySize(partySize + 1)}
+                    disabled={partySize >= maxGroup}
+                    accessibilityLabel="One more person"
                     style={{
                       width: 44,
                       height: 44,
                       borderRadius: 22,
+                      opacity: partySize >= maxGroup ? 0.35 : 1,
                       backgroundColor: Colors.primary,
                       alignItems: 'center',
                       justifyContent: 'center',
@@ -498,9 +571,7 @@ export function ApplicationModal({
                     textAlign: 'center',
                   }}
                 >
-                  {targetVolunteers
-                    ? `1–${targetVolunteers} people available`
-                    : 'Enter any number of people'}
+                  {groupSizeHint(maxGroup, limited)}
                 </ThemedText>
               </View>
 
@@ -719,7 +790,7 @@ export function ApplicationModal({
                   color: Colors.textPrimary,
                 }}
               >
-                Something went wrong
+                {errorTitle}
               </ThemedText>
               <ThemedText
                 style={{
@@ -735,7 +806,20 @@ export function ApplicationModal({
         </ScrollView>
 
         {/* Footer Buttons */}
-        {state === 'form' && (
+        {state === 'form' && closed && (
+          <View
+            style={{
+              paddingHorizontal: Spacing.lg,
+              paddingVertical: Spacing.lg,
+              borderTopWidth: 1,
+              borderTopColor: Colors.surfaceMuted,
+            }}
+          >
+            <Button label="Close" onPress={handleClose} variant="primary" size="lg" />
+          </View>
+        )}
+
+        {state === 'form' && !closed && (
           <View
             style={{
               paddingHorizontal: Spacing.lg,
@@ -748,6 +832,7 @@ export function ApplicationModal({
             <Button
               label="Offer to Help"
               onPress={handleSubmit}
+              disabled={loadingOpportunity}
               variant="primary"
               size="lg"
             />

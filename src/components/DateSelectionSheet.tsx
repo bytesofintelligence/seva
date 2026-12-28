@@ -4,6 +4,7 @@ import { Modal, View, TouchableOpacity, Pressable, ActivityIndicator, FlatList }
 import { ThemedText } from '@/components/themed-text';
 import { Spacing, Colors, BorderRadius } from '@/constants/design-tokens';
 import { supabase } from '@/lib/supabase';
+import { volunteerAvailability } from '@/lib/capacity';
 
 interface DateSelectionSheetProps {
   visible: boolean;
@@ -18,6 +19,8 @@ interface OccurrenceOption {
   starts_at: string;
   target_volunteers: number | null;
   max_volunteers: number | null;
+  allow_overflow: boolean | null;
+  signups_paused: boolean | null;
   volunteers_count: number;
 }
 
@@ -46,7 +49,7 @@ export function DateSelectionSheet({
       // is no separate "unavailable" state to render for it.
       const { data, error } = await supabase
         .from('opportunities')
-        .select('id, starts_at, target_volunteers, max_volunteers')
+        .select('id, starts_at, target_volunteers, max_volunteers, allow_overflow, signups_paused')
         .eq('series_id', seriesId)
         .eq('status', 'active')
         .gt('starts_at', new Date().toISOString())
@@ -91,26 +94,11 @@ export function DateSelectionSheet({
       timeZone: 'Europe/London',
     });
 
+  // Same wording as the Browse cards: spots left, "All welcome", "Full" or
+  // "Sign-ups paused". Only open dates can be picked.
   const getCapacityInfo = (occ: OccurrenceOption) => {
-    const target = occ.target_volunteers || 0;
-    const max = occ.max_volunteers;
-
-    if (max !== null && occ.volunteers_count >= max) {
-      return { label: 'Full', color: Colors.textTertiary, tappable: false };
-    }
-
-    if (target > 0 && occ.volunteers_count >= target) {
-      return { label: 'Target reached · still accepting', color: Colors.primary, tappable: true };
-    }
-
-    const spotsLeft = Math.max(0, target - occ.volunteers_count);
-    const nearlyFull = target > 0 && (spotsLeft <= 2 || spotsLeft / target < 0.25);
-
-    return {
-      label: nearlyFull ? `Only ${spotsLeft} left` : `${spotsLeft} spots left`,
-      color: nearlyFull ? Colors.category.amber.text : Colors.primary,
-      tappable: true,
-    };
+    const a = volunteerAvailability(occ, occ.volunteers_count);
+    return { label: a.label, color: a.color, tappable: a.state === 'open', progress: a.progress };
   };
 
   return (
@@ -156,8 +144,6 @@ export function DateSelectionSheet({
               keyExtractor={(item) => item.id}
               renderItem={({ item }) => {
                 const capacity = getCapacityInfo(item);
-                const target = item.target_volunteers || 0;
-                const fillRatio = target > 0 ? Math.min(1, item.volunteers_count / target) : 0;
                 return (
                   <TouchableOpacity
                     disabled={!capacity.tappable}
@@ -189,7 +175,7 @@ export function DateSelectionSheet({
                       </ThemedText>
                     </View>
 
-                    {target > 0 && (
+                    {capacity.progress !== null && capacity.tappable && (
                       <View
                         style={{
                           height: 6,
@@ -202,7 +188,7 @@ export function DateSelectionSheet({
                         <View
                           style={{
                             height: '100%',
-                            width: `${fillRatio * 100}%`,
+                            width: `${capacity.progress * 100}%`,
                             borderRadius: 3,
                             backgroundColor: capacity.color,
                           }}

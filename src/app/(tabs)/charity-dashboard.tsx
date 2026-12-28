@@ -44,6 +44,7 @@ interface Opportunity {
   pickup_location?: string | null;
   dropoff_location?: string | null;
   duration_minutes?: number | null;
+  signups_paused?: boolean | null;
   _applicationCount?: number;
 }
 
@@ -280,7 +281,7 @@ function CharityDashboardScreen() {
       // 12-week series would render 12 near-identical event cards.
       const { data: oppsData, error: oppsError } = await supabase
         .from('opportunities')
-        .select('id, title, status, type, location, created_at, starts_at, occurrence_date, series_id, requirements, custom_tags, delivery_mode, pickup_location, dropoff_location, duration_minutes')
+        .select('id, title, status, type, location, created_at, starts_at, occurrence_date, series_id, requirements, custom_tags, delivery_mode, pickup_location, dropoff_location, duration_minutes, signups_paused')
         .eq('charity_id', charityData.id)
         .is('series_id', null)
         .order('created_at', { ascending: false });
@@ -524,6 +525,9 @@ function CharityDashboardScreen() {
           ...rest,
           status: 'draft',
           spots_filled: 0,
+          // A copy starts open, with nobody signed up offline.
+          signups_paused: false,
+          offline_signups: 0,
           series_id: null,
           occurrence_date: null,
           starts_at: null,
@@ -651,6 +655,20 @@ function CharityDashboardScreen() {
                   {displayStatus.charAt(0).toUpperCase() + displayStatus.slice(1)}
                 </Text>
               </View>
+
+              {item.signups_paused && displayStatus === 'active' && (
+                <View
+                  style={{
+                    backgroundColor: Colors.surfaceMuted,
+                    paddingHorizontal: Spacing.sm,
+                    paddingVertical: Spacing.xs,
+                    borderRadius: BorderRadius.pill,
+                  }}
+                  accessibilityLabel="Sign-ups paused"
+                >
+                  <Text style={[Typography.badge, { color: Colors.textSecondary }]}>⏸</Text>
+                </View>
+              )}
 
               {/* Edit */}
               <TouchableOpacity

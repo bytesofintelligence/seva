@@ -17,6 +17,7 @@ import { DeliveryDetailsCard, DeliveryMode, isDeliveryType } from '@/components/
 import { useAuth } from '@/context/auth-context';
 import { supabase } from '@/lib/supabase';
 import { ACTIVE_STATUSES } from '@/types/status';
+import { volunteerAvailability } from '@/lib/capacity';
 
 interface Opportunity {
   id: string;
@@ -30,6 +31,8 @@ interface Opportunity {
   signup_mode: 'review' | 'auto_confirm';
   target_volunteers: number | null;
   max_volunteers: number | null;
+  allow_overflow: boolean | null;
+  signups_paused: boolean | null;
   requirements: string[] | null;
   custom_tags: string[] | null;
   delivery_mode: DeliveryMode | null;
@@ -136,6 +139,8 @@ export default function OpportunityDetailScreen() {
           signup_mode,
           target_volunteers,
           max_volunteers,
+          allow_overflow,
+          signups_paused,
           requirements,
           custom_tags,
           delivery_mode,
@@ -229,33 +234,10 @@ export default function OpportunityDetailScreen() {
 
   // Use volunteers_count from view (source of truth)
   const volunteersCount = volunteerCount?.volunteers_count || 0;
-  const targetVolunteers = opportunity?.target_volunteers || 0;
-  const maxVolunteers = opportunity?.max_volunteers ?? null;
-
-  // Determine effective cap: use max_volunteers if set, otherwise use target_volunteers (no overbooking by default)
-  const effectiveCap = maxVolunteers !== null ? maxVolunteers : targetVolunteers;
-
-  // Calculate spots left toward target
-  const spotsLeft = Math.max(0, targetVolunteers - volunteersCount);
-
-  // Opportunity is full if at effective capacity
-  const isFull = volunteersCount >= effectiveCap;
-
-  // Fill ratio toward target, used for progress bar + urgency messaging
-  const fillRatio = targetVolunteers > 0 ? Math.min(1, volunteersCount / targetVolunteers) : 0;
-
-  const urgencyMessage =
-    targetVolunteers === 0
-      ? null
-      : volunteersCount === 0
-      ? 'Be the first to sign up!'
-      : fillRatio < 0.34
-      ? "We need your help — only a few people signed up so far"
-      : fillRatio < 0.7
-      ? "Halfway there! Help us get to full capacity"
-      : fillRatio < 1
-      ? 'Almost full — grab a spot before they run out'
-      : null;
+  // What volunteers are told: spots left / "All welcome" / "Full" / paused.
+  // Never the target or the limit itself (lib/capacity.ts).
+  const availability = opportunity ? volunteerAvailability(opportunity, volunteersCount) : null;
+  const canSignUp = availability?.state === 'open';
 
   // Loading state
   if (loading) {
@@ -454,77 +436,67 @@ export default function OpportunityDetailScreen() {
             {/* Location with Map */}
             <LocationCard location={opportunity.location} />
 
-            {/* Spots Available */}
-            <Card
-              shadow="sm"
-              padding="lg"
-              backgroundColor={
-                isFull ? Colors.category.coral.text : Colors.primaryTintBg
-              }
-            >
-              <ThemedText
-                style={{
-                  color: isFull ? Colors.cardBg : Colors.primary,
-                  fontSize: 12,
-                  marginBottom: Spacing.sm,
-                  fontWeight: '600',
-                }}
+            {/* Spots Available: spots left / "All welcome" / "Full" / paused,
+                plus how many have signed up. Never the target itself. */}
+            {availability && (
+              <Card
+                shadow="sm"
+                padding="lg"
+                backgroundColor={canSignUp ? Colors.primaryTintBg : Colors.surfaceMuted}
               >
-                AVAILABILITY
-              </ThemedText>
-              <ThemedText
-                style={{
-                  color: isFull ? Colors.cardBg : Colors.primary,
-                  fontSize: 18,
-                  fontWeight: '600',
-                }}
-              >
-                {volunteersCount >= targetVolunteers && targetVolunteers > 0
-                  ? `Target Reached! +${volunteersCount - targetVolunteers} overbooking`
-                  : isFull
-                  ? 'Opportunity Full'
-                  : `${spotsLeft} of ${targetVolunteers} needed`}
-              </ThemedText>
-
-              {/* Progress bar toward target */}
-              {targetVolunteers > 0 && (
-                <View
-                  style={{
-                    height: 8,
-                    borderRadius: 4,
-                    backgroundColor: isFull
-                      ? 'rgba(255,255,255,0.3)'
-                      : Colors.cardBg,
-                    marginTop: Spacing.md,
-                    overflow: 'hidden',
-                  }}
-                >
-                  <View
-                    style={{
-                      height: '100%',
-                      width: `${fillRatio * 100}%`,
-                      borderRadius: 4,
-                      backgroundColor: isFull
-                        ? Colors.cardBg
-                        : Colors.primary,
-                    }}
-                  />
-                </View>
-              )}
-
-              {/* Urgency message */}
-              {urgencyMessage && (
                 <ThemedText
                   style={{
-                    color: isFull ? Colors.cardBg : Colors.textSecondary,
+                    color: canSignUp ? Colors.primary : Colors.textSecondary,
+                    fontSize: 12,
+                    marginBottom: Spacing.sm,
+                    fontWeight: '600',
+                  }}
+                >
+                  AVAILABILITY
+                </ThemedText>
+                <ThemedText
+                  style={{
+                    color: canSignUp ? availability.color : Colors.textPrimary,
+                    fontSize: 18,
+                    fontWeight: '600',
+                  }}
+                >
+                  {availability.label}
+                </ThemedText>
+
+                {/* Progress toward the limit (only when there is one) */}
+                {canSignUp && availability.progress !== null && (
+                  <View
+                    style={{
+                      height: 8,
+                      borderRadius: 4,
+                      backgroundColor: Colors.cardBg,
+                      marginTop: Spacing.md,
+                      overflow: 'hidden',
+                    }}
+                  >
+                    <View
+                      style={{
+                        height: '100%',
+                        width: `${availability.progress * 100}%`,
+                        borderRadius: 4,
+                        backgroundColor: Colors.primary,
+                      }}
+                    />
+                  </View>
+                )}
+
+                <ThemedText
+                  style={{
+                    color: Colors.textSecondary,
                     fontSize: 13,
                     marginTop: Spacing.sm,
                   }}
                 >
-                  {urgencyMessage}
+                  {availability.message}
                 </ThemedText>
-              )}
-            </Card>
+              </Card>
+            )}
           </View>
 
           {/* Delivery: pick up & drop off with map links, or the area */}
@@ -613,16 +585,16 @@ export default function OpportunityDetailScreen() {
             label={
               userApplicationStatus
                 ? `${userApplicationStatus.charAt(0).toUpperCase() + userApplicationStatus.slice(1)}`
-                : isFull
-                  ? 'Opportunity Full'
-                  : 'Offer to Help'
+                : canSignUp
+                  ? 'Offer to Help'
+                  : availability?.label ?? 'Offer to Help'
             }
             onPress={() => {
               if (!userApplicationStatus) {
                 setShowApplicationModal(true);
               }
             }}
-            disabled={isFull || !!userApplicationStatus}
+            disabled={!canSignUp || !!userApplicationStatus}
             variant={userApplicationStatus ? 'ghost' : 'primary'}
             size="lg"
           />

@@ -258,6 +258,101 @@ as $CARA authenticated "select generate_series_occurrences('$SERIES2', current_d
 is "select distinct delivery_mode || '/' || duration_minutes from opportunities where series_id='$SERIES2';" "area/120" "...every week carries the delivery details"
 
 echo
+echo "== Z. 036: limit, extra volunteers, offline places, pause =="
+O_FIX=e0000000-0000-0000-0000-000000000036      # fixed at 3
+O_OVER=e0000000-0000-0000-0000-000000000037     # hope for 2, up to 4
+O_UNL=e0000000-0000-0000-0000-000000000038      # hope for 2, no limit
+O_OFF=e0000000-0000-0000-0000-000000000039      # fixed at 3, offline places
+O_PAUSE=e0000000-0000-0000-0000-000000000040    # review mode, gets paused
+O_GROW=e0000000-0000-0000-0000-000000000041     # fixed at 5, groups grow
+O_N1=e0000000-0000-0000-0000-000000000042; O_N2=e0000000-0000-0000-0000-000000000043; O_N3=e0000000-0000-0000-0000-000000000044
+SERIES3=dddddddd-0000-4000-8000-000000000036
+seed="insert into auth.users (id, email, email_confirmed_at, raw_user_meta_data) values"
+for n in $(seq 41 52); do seed="$seed ('$(vol "$n")','vol$n@example.com',now(),'{\"full_name\":\"Volunteer $n\"}'),"; done
+"${P[@]}" -v ON_ERROR_STOP=1 -q -c "${seed%,};" >/dev/null || { echo "036 fixture users failed"; exit 1; }
+"${P[@]}" -v ON_ERROR_STOP=1 -q -c "
+  insert into opportunities (id, charity_id, title, signup_mode, target_volunteers, max_volunteers, allow_overflow, status) values
+    ('$O_FIX','$CHARITY','Fixed','auto_confirm',3,null,false,'active'),
+    ('$O_OVER','$CHARITY','Extra up to 4','auto_confirm',2,4,true,'active'),
+    ('$O_UNL','$CHARITY','Extra no limit','auto_confirm',2,null,true,'active'),
+    ('$O_OFF','$CHARITY','Offline places','auto_confirm',3,null,false,'active'),
+    ('$O_PAUSE','$CHARITY','Pausable','review',5,null,false,'active'),
+    ('$O_GROW','$CHARITY','Groups grow','auto_confirm',5,null,false,'active'),
+    ('$O_N1','$CHARITY','Old build: max above target','review',5,10,false,'active'),
+    ('$O_N2','$CHARITY','Old build: max equals target','review',5,5,false,'active'),
+    ('$O_N3','$CHARITY','Old build: max below target','review',5,2,false,'active');" >/dev/null \
+  || { echo "036 fixture sessions failed"; exit 1; }
+cap_of() { echo "select target_volunteers || '/' || coalesce(max_volunteers::text,'-') || '/' || allow_overflow from opportunities where id='$1';"; }
+count_of() { echo "select volunteers_count from opportunity_volunteer_counts where id='$1';"; }
+V41=$(vol 41); V42=$(vol 42); V43=$(vol 43); V44=$(vol 44); V45=$(vol 45); V46=$(vol 46)
+V47=$(vol 47); V48=$(vol 48); V49=$(vol 49); V50=$(vol 50); V51=$(vol 51); V52=$(vol 52)
+
+# msg <uid> <sql> <text the error must contain> <name>
+msg() {
+  local out
+  out=$("${P[@]}" -q -t -c "set local role authenticated; set local request.jwt.claim.sub = '$1'; set local request.jwt.claim.role = 'authenticated'; $2" 2>&1)
+  if echo "$out" | grep -qF "$3"; then pass=$((pass+1)); printf '  PASS  %-62s %s\n' "$4" "message ok"
+  else fail=$((fail+1)); printf '  FAIL  %-62s got=%s\n' "$4" "$(echo "$out" | head -1)"; fi
+}
+
+is "$(cap_of $O_N1)" "5/10/true"  "old build: max above target becomes 'extra welcome, up to max'"
+is "$(cap_of $O_N2)" "5/-/false"  "old build: max equal to target becomes fixed"
+is "$(cap_of $O_N3)" "2/-/false"  "old build: max below target becomes fixed at the max"
+as $CARA authenticated "update opportunities set allow_overflow=false where id='$O_N1' returning id;" ALLOW "coordinator turns extra volunteers off..."
+is "$(cap_of $O_N1)" "5/-/false"  "...and the old upper limit is cleared"
+as $CARA authenticated "update opportunities set offline_signups=-1 where id='$O_OFF' returning id;" DENY "negative offline places"
+
+# Fixed
+as $V41 authenticated "$(apply $V41 $O_FIX pending 3)" ALLOW "fixed at 3: group of 3"
+as $V42 authenticated "$(apply $V42 $O_FIX pending 1)" DENY  "fixed at 3: one more is refused"
+# Extra welcome, up to 4
+as $V41 authenticated "$(apply $V41 $O_OVER pending 3)" ALLOW "hope for 2, up to 4: group of 3 goes past the target"
+as $V42 authenticated "$(apply $V42 $O_OVER pending 2)" DENY  "...a group of 2 would pass the upper limit"
+as $V42 authenticated "$(apply $V42 $O_OVER pending 1)" ALLOW "...one more fills it"
+as $V43 authenticated "$(apply $V43 $O_OVER pending 1)" DENY  "...then it's full"
+# Extra welcome, no limit
+as $V41 authenticated "$(apply $V41 $O_UNL pending 20)" ALLOW "no limit: group of 20"
+as $V42 authenticated "$(apply $V42 $O_UNL pending 20)" ALLOW "no limit: another group of 20"
+is "$(count_of $O_UNL)" 40 "no limit: 40 signed up"
+as $V43 authenticated "$(apply $V43 $O_UNL pending 21)" DENY  "a single group is still at most 20"
+# Offline places
+as $CARA authenticated "update opportunities set offline_signups=2 where id='$O_OFF' returning id;" ALLOW "coordinator notes 2 people signed up by phone"
+as $V44  authenticated "update opportunities set offline_signups=0 where id='$O_OFF' returning id;" ZERO  "a volunteer can't change offline places"
+is "$(count_of $O_OFF)" 2 "offline places count as signed up"
+as $V44 authenticated "$(apply $V44 $O_OFF pending 2)" DENY  "fixed at 3 with 2 offline: group of 2 refused"
+as $V44 authenticated "$(apply $V44 $O_OFF pending 1)" ALLOW "...group of 1 fits"
+as $CARA authenticated "update opportunities set offline_signups=0 where id='$O_OFF' returning id;" ALLOW "coordinator clears the offline places"
+as $V45 authenticated "$(apply $V45 $O_OFF pending 2)" ALLOW "...and those places free up"
+# Pause
+as $V46 authenticated "$(apply $V46 $O_PAUSE pending 2)" ALLOW "review mode: volunteer applies with a group of 2"
+as $CARA authenticated "update opportunities set signups_paused=true where id='$O_PAUSE' returning id;" ALLOW "coordinator pauses sign-ups"
+as $V47 authenticated "$(apply $V47 $O_PAUSE pending 1)" DENY  "paused: a new sign-up is refused"
+msg $V47 "$(apply $V47 $O_PAUSE pending 1)" "paused" "...with a 'paused' message"
+as $V46 authenticated "update applications set party_size=3 where volunteer_id='$V46' and opportunity_id='$O_PAUSE' returning id;" DENY "paused: a group can't grow"
+as $V46 authenticated "update applications set party_size=1 where volunteer_id='$V46' and opportunity_id='$O_PAUSE' returning id;" ALLOW "paused: a group can shrink"
+as $CARA authenticated "update applications set status='approved' where volunteer_id='$V46' and opportunity_id='$O_PAUSE' returning id;" ALLOW "paused: coordinator still accepts an earlier applicant"
+as $CARA authenticated "update opportunities set signups_paused=false where id='$O_PAUSE' returning id;" ALLOW "coordinator reopens sign-ups"
+as $V47 authenticated "$(apply $V47 $O_PAUSE pending 1)" ALLOW "...and new sign-ups work again"
+# A group getting bigger
+as $V48 authenticated "$(apply $V48 $O_GROW pending 2)" ALLOW "fixed at 5: group of 2"
+as $V49 authenticated "$(apply $V49 $O_GROW pending 1)" ALLOW "fixed at 5: group of 1"
+as $V48 authenticated "update applications set party_size=4 where volunteer_id='$V48' and opportunity_id='$O_GROW' returning id;" ALLOW "group grows from 2 to 4 (exactly fills it)"
+msg $V48 "update applications set party_size=5 where volunteer_id='$V48' and opportunity_id='$O_GROW';" "now full" "growing a full session says it's now full"
+as $V49 authenticated "update applications set status='cancelled' where volunteer_id='$V49' and opportunity_id='$O_GROW' returning id;" ALLOW "the other volunteer withdraws"
+msg $V48 "update applications set party_size=7 where volunteer_id='$V48' and opportunity_id='$O_GROW';" "You can bring up to 5 people (including you)" "asking for too many says how many you can bring"
+# Coordinator lowers the limit below the sign-ups
+as $CARA authenticated "update opportunities set target_volunteers=2 where id='$O_GROW' returning id;" ALLOW "coordinator lowers the limit below current sign-ups"
+is "select party_size from applications where volunteer_id='$V48' and opportunity_id='$O_GROW';" 4 "...nobody is removed"
+as $V50 authenticated "$(apply $V50 $O_GROW pending 1)" DENY  "...but nobody new can join"
+as $V48 authenticated "update applications set party_size=3 where volunteer_id='$V48' and opportunity_id='$O_GROW' returning id;" ALLOW "...and a group can still shrink"
+# Series template
+"${P[@]}" -q -c "insert into opportunity_series (id, charity_id, title, recurrence_type, recurrence_day_of_week, template)
+  values ('$SERIES3','$CHARITY','Open series','weekly',2,
+  '{\"title\":\"Open series\",\"location\":\"Hall\",\"type\":\"on-site\",\"target_volunteers\":3,\"max_volunteers\":null,\"allow_overflow\":true,\"signups_paused\":true,\"signup_mode\":\"auto_confirm\"}');" >/dev/null
+as $CARA authenticated "select generate_series_occurrences('$SERIES3', current_date, 2);" ALLOW "coordinator generates an 'all welcome' series"
+is "select distinct target_volunteers || '/' || coalesce(max_volunteers::text,'-') || '/' || allow_overflow || '/' || signups_paused from opportunities where series_id='$SERIES3';" "3/-/true/true" "...every week copies extra-welcome and pause"
+
+echo
 echo "== U. role and profile privacy re-check (025/027/028) =="
 as $V2 authenticated "insert into profiles (id, role, full_name) values ('$V2','volunteer','x') on conflict (id) do update set role='charity' returning id;" DENY "upsert trick: insert as volunteer, conflict-update to charity"
 as $V2 authenticated "select role from profiles where id='$V2' and role='volunteer';" ALLOW "...role is still volunteer"

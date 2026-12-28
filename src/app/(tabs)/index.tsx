@@ -12,6 +12,7 @@ import { Colors, Spacing, Typography, BorderRadius, Layout } from "@/constants/d
 import { useAuth } from "@/context/auth-context";
 import { supabase } from "@/lib/supabase";
 import { greeting } from "@/lib/greeting";
+import { volunteerAvailability } from "@/lib/capacity";
 import { withRoleGuard } from "@/components/auth/RoleGate";
 
 interface Opportunity {
@@ -23,6 +24,8 @@ interface Opportunity {
   featured: boolean;
   target_volunteers: number | null;
   max_volunteers: number | null;
+  allow_overflow: boolean | null;
+  signups_paused: boolean | null;
   starts_at: string | null;
   series_id: string | null;
   requirements: string[] | null;
@@ -140,6 +143,8 @@ function HomeScreen() {
           featured,
           target_volunteers,
           max_volunteers,
+          allow_overflow,
+          signups_paused,
           starts_at,
           series_id,
           requirements,
@@ -203,11 +208,8 @@ function HomeScreen() {
               return false;
             }
 
-            // Determine effective cap: use max_volunteers if set, otherwise use target_volunteers (no overbooking by default)
-            const effectiveCap = opp.max_volunteers !== null ? opp.max_volunteers : opp.target_volunteers;
-
-            // Hide if opportunity is at capacity
-            if (effectiveCap !== null && volunteerCount >= effectiveCap) {
+            // Hide sessions that are full or have sign-ups paused (036).
+            if (volunteerAvailability(opp, volunteerCount).state !== "open") {
               return false;
             }
 
@@ -342,16 +344,6 @@ function HomeScreen() {
       timeZone: "Europe/London",
     });
 
-  const getSpotStatusColor = (
-    filled: number,
-    total: number,
-  ): "teal" | "amber" => {
-    const remaining = total - filled;
-    // Nearly full: 2 or fewer spots remaining, or under 25% of total remaining
-    const nearlyFull = remaining <= 2 || remaining / total < 0.25;
-    return nearlyFull ? "amber" : "teal";
-  };
-
   const handleCardPress = (item: Opportunity) => {
     if (item.series_id) {
       setDateSheetSeries({ id: item.series_id, title: item.title });
@@ -363,9 +355,8 @@ function HomeScreen() {
   const renderOpportunityCard = ({ item }: { item: Opportunity }) => {
     const volunteersCount =
       item.opportunity_volunteer_counts?.volunteers_count || 0;
-    const target = item.target_volunteers || 0;
-    const spotsLeft = Math.max(0, target - volunteersCount);
-    const spotStatusColor = getSpotStatusColor(volunteersCount, target);
+    // Spots left (or "More needed" / "All welcome"); never the target itself.
+    const availability = volunteerAvailability(item, volunteersCount);
 
     const categoryColor = item.type
       ? typeToCategory[item.type.toLowerCase()] || "teal"
@@ -459,9 +450,9 @@ function HomeScreen() {
               alignItems: "center",
             }}
           >
-            <View style={{ flexDirection: "row", gap: Spacing.sm, alignItems: "center" }}>
+            <View style={{ flexDirection: "row", gap: Spacing.sm, alignItems: "center", flexShrink: 1, marginRight: Spacing.sm }}>
               <MapPin size={14} color={Colors.textTertiary} strokeWidth={1.5} />
-              <Text style={[Typography.meta, { color: Colors.textSecondary }]}>
+              <Text style={[Typography.meta, { color: Colors.textSecondary, flexShrink: 1 }]} numberOfLines={1}>
                 {item.location}
               </Text>
             </View>
@@ -469,15 +460,10 @@ function HomeScreen() {
             <Text
               style={[
                 Typography.badge,
-                {
-                  color:
-                    spotStatusColor === "amber"
-                      ? Colors.category.amber.text
-                      : Colors.primary,
-                },
+                { color: availability.color },
               ]}
             >
-              {`${spotsLeft} of ${target} left`}
+              {availability.label}
             </Text>
           </View>
         </Card>
