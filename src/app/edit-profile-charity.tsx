@@ -12,6 +12,8 @@ import { haptics } from '@/lib/haptics';
 import { supabase } from '@/lib/supabase';
 import { withRoleGuard } from '@/components/auth/RoleGate';
 import { SUPPORT_EMAIL } from '@/constants/support';
+import { useAutoSave, useSaveBeforeLeaving } from '@/hooks/use-auto-save';
+import { AutoSaveStatus } from '@/components/AutoSaveStatus';
 
 interface CharityProfile {
   id: string;
@@ -43,12 +45,50 @@ function formatSortCode(raw: string): string {
 
 type CharityRegStatus = 'uk-registered' | 'international' | 'not-registered' | null;
 
+interface CharityForm {
+  name: string;
+  mission: string;
+  description: string;
+  website: string;
+  contactName: string;
+  contactEmail: string;
+  contactPhone: string;
+  operatingAreas: string;
+  howItWorks: string;
+  keyServices: string;
+  volunteerRequirements: string;
+  charityRegStatus: CharityRegStatus;
+  charityNumber: string;
+  charityCountry: string;
+  instagramHandle: string;
+  twitterHandle: string;
+  facebookUrl: string;
+}
+
+interface BankForm {
+  accountName: string;
+  sortCode: string;
+  accountNumber: string;
+}
+
+const validateCharity = (f: CharityForm) => (!f.name.trim() ? 'add your organisation name' : null);
+
+// Bank details save only when complete, or when all three are cleared
+// (which removes them). Half-typed numbers are never stored.
+const bankIsEmpty = (b: BankForm) => !b.accountName.trim() && !b.sortCode.trim() && !b.accountNumber.trim();
+const validateBank = (b: BankForm) => {
+  if (bankIsEmpty(b)) return null;
+  if (!b.accountName.trim()) return 'add the bank account name';
+  if (!/^\d{2}-\d{2}-\d{2}$/.test(b.sortCode)) return 'the sort code needs 6 digits';
+  if (!/^\d{8}$/.test(b.accountNumber)) return 'the account number needs 8 digits';
+  return null;
+};
+
 function EditProfileCharityScreen() {
   const router = useRouter();
   const { session, signOut } = useAuth();
   const [charity, setCharity] = useState<CharityProfile | null>(null);
   const [loading, setLoading] = useState(true);
-  const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   // Form fields
@@ -73,6 +113,67 @@ function EditProfileCharityScreen() {
   const [bankAccountName, setBankAccountName] = useState('');
   const [bankSortCode, setBankSortCode] = useState('');
   const [bankAccountNumber, setBankAccountNumber] = useState('');
+
+  // Changes save themselves a moment later (no Save button).
+  const auto = useAutoSave<CharityForm>({
+    value: {
+      name, mission, description, website, contactName, contactEmail, contactPhone,
+      operatingAreas, howItWorks, keyServices, volunteerRequirements,
+      charityRegStatus, charityNumber, charityCountry, instagramHandle, twitterHandle, facebookUrl,
+    },
+    validate: validateCharity,
+    save: async (f) => {
+      if (!session?.user.id || !charity?.id) throw new Error('missing charity information');
+      const { error: updateError } = await supabase
+        .from('charities')
+        .update({
+          name: f.name.trim(),
+          mission: f.mission.trim() || null,
+          description: f.description.trim() || null,
+          website: f.website.trim() || null,
+          contact_name: f.contactName.trim() || null,
+          contact_email: f.contactEmail.trim() || null,
+          contact_phone: f.contactPhone.trim() || null,
+          operating_areas: f.operatingAreas.trim() || null,
+          how_it_works: f.howItWorks.trim() || null,
+          key_services: f.keyServices.trim() || null,
+          volunteer_requirements: f.volunteerRequirements.trim() || null,
+          charity_reg_status: f.charityRegStatus || null,
+          charity_number: f.charityRegStatus && f.charityNumber.trim() ? f.charityNumber.trim() : null,
+          charity_country:
+            f.charityRegStatus === 'international' && f.charityCountry.trim() ? f.charityCountry.trim() : null,
+          instagram_handle: f.instagramHandle.trim() || null,
+          twitter_handle: f.twitterHandle.trim() || null,
+          facebook_url: f.facebookUrl.trim() || null,
+        })
+        .eq('id', charity.id)
+        .eq('owner_id', session.user.id);
+      if (updateError) throw updateError;
+
+      await supabase.from('profiles').update({ profile_completed: true }).eq('id', session.user.id);
+    },
+  });
+
+  const bankAuto = useAutoSave<BankForm>({
+    value: { accountName: bankAccountName, sortCode: bankSortCode, accountNumber: bankAccountNumber },
+    validate: validateBank,
+    save: async (b) => {
+      if (!charity?.id) throw new Error('missing charity information');
+      const { error: bankError } = bankIsEmpty(b)
+        ? await supabase.from('charity_bank_details').delete().eq('charity_id', charity.id)
+        : await supabase.from('charity_bank_details').upsert({
+            charity_id: charity.id,
+            bank_account_name: b.accountName.trim(),
+            bank_sort_code: b.sortCode.trim(),
+            bank_account_number: b.accountNumber.trim(),
+            updated_at: new Date().toISOString(),
+          });
+      if (bankError) throw bankError;
+    },
+  });
+
+  // Back / swipe / Done: save anything pending, or ask if it can't be saved.
+  const allowLeave = useSaveBeforeLeaving([auto, bankAuto]);
 
   useEffect(() => {
     fetchCharity();
@@ -130,99 +231,37 @@ function EditProfileCharityScreen() {
       setBankAccountName(bank?.bank_account_name || '');
       setBankSortCode(bank?.bank_sort_code || '');
       setBankAccountNumber(bank?.bank_account_number || '');
+
+      // What was loaded counts as saved.
+      auto.reset({
+        name: data.name || '',
+        mission: data.mission || '',
+        description: data.description || '',
+        website: data.website || '',
+        contactName: data.contact_name || '',
+        contactEmail: data.contact_email || '',
+        contactPhone: data.contact_phone || '',
+        operatingAreas: data.operating_areas || '',
+        howItWorks: data.how_it_works || '',
+        keyServices: data.key_services || '',
+        volunteerRequirements: data.volunteer_requirements || '',
+        charityRegStatus: (data.charity_reg_status || null) as CharityRegStatus,
+        charityNumber: data.charity_number || '',
+        charityCountry: data.charity_country || '',
+        instagramHandle: data.instagram_handle || '',
+        twitterHandle: data.twitter_handle || '',
+        facebookUrl: data.facebook_url || '',
+      });
+      bankAuto.reset({
+        accountName: bank?.bank_account_name || '',
+        sortCode: bank?.bank_sort_code || '',
+        accountNumber: bank?.bank_account_number || '',
+      });
     } catch (err: any) {
       console.error('Error fetching charity:', err);
       setError(err?.message || 'Failed to load charity profile');
     } finally {
       setLoading(false);
-    }
-  };
-
-  const handleSaveProfile = async () => {
-    if (!session?.user.id || !charity?.id) {
-      setError('Unable to save: missing charity information');
-      return;
-    }
-
-    if (!name.trim()) {
-      Alert.alert('Required', 'Please enter your organisation name');
-      return;
-    }
-
-    const bankFieldsTouched = bankAccountName.trim() || bankSortCode.trim() || bankAccountNumber.trim();
-    if (bankFieldsTouched) {
-      if (!bankAccountName.trim()) {
-        Alert.alert('Bank details incomplete', 'Please enter the account name');
-        return;
-      }
-      if (!/^\d{2}-\d{2}-\d{2}$/.test(bankSortCode)) {
-        Alert.alert('Bank details incomplete', 'Sort code must be 6 digits (formatted as 00-00-00)');
-        return;
-      }
-      if (!/^\d{8}$/.test(bankAccountNumber)) {
-        Alert.alert('Bank details incomplete', 'Account number must be exactly 8 digits');
-        return;
-      }
-    }
-
-    try {
-      setSaving(true);
-      setError(null);
-      await haptics.medium();
-
-      const { error: updateError } = await supabase
-        .from('charities')
-        .update({
-          name: name.trim(),
-          mission: mission.trim() || null,
-          description: description.trim() || null,
-          website: website.trim() || null,
-          contact_name: contactName.trim() || null,
-          contact_email: contactEmail.trim() || null,
-          contact_phone: contactPhone.trim() || null,
-          operating_areas: operatingAreas.trim() || null,
-          how_it_works: howItWorks.trim() || null,
-          key_services: keyServices.trim() || null,
-          volunteer_requirements: volunteerRequirements.trim() || null,
-          charity_reg_status: charityRegStatus || null,
-          charity_number: (charityRegStatus && charityNumber.trim()) ? charityNumber.trim() : null,
-          charity_country: (charityRegStatus === 'international' && charityCountry.trim()) ? charityCountry.trim() : null,
-          instagram_handle: instagramHandle.trim() || null,
-          twitter_handle: twitterHandle.trim() || null,
-          facebook_url: facebookUrl.trim() || null,
-        })
-        .eq('id', charity.id)
-        .eq('owner_id', session.user.id);
-
-      if (updateError) throw updateError;
-
-      const { error: bankError } = bankFieldsTouched
-        ? await supabase.from('charity_bank_details').upsert({
-            charity_id: charity.id,
-            bank_account_name: bankAccountName.trim(),
-            bank_sort_code: bankSortCode.trim(),
-            bank_account_number: bankAccountNumber.trim(),
-            updated_at: new Date().toISOString(),
-          })
-        : await supabase.from('charity_bank_details').delete().eq('charity_id', charity.id);
-
-      if (bankError) throw bankError;
-
-      // Mark profile as completed
-      await supabase
-        .from('profiles')
-        .update({ profile_completed: true })
-        .eq('id', session.user.id);
-
-      await haptics.success();
-      Alert.alert('✓ Saved', 'Your charity profile has been updated');
-      router.back();
-    } catch (err: any) {
-      console.error('Error saving charity:', err);
-      setError(err?.message || 'Failed to save profile');
-      await haptics.warning();
-    } finally {
-      setSaving(false);
     }
   };
 
@@ -244,6 +283,8 @@ function EditProfileCharityScreen() {
 
   const handleSignOut = async () => {
     await haptics.medium();
+    await Promise.all([auto.flush(), bankAuto.flush()]);
+    allowLeave();
     await signOut();
     router.replace('/login');
   };
@@ -326,6 +367,11 @@ function EditProfileCharityScreen() {
           >
             Edit Profile
           </ThemedText>
+        </View>
+
+        {/* Auto-save status: there's no Save button */}
+        <View style={{ marginTop: -Spacing.lg }}>
+          <AutoSaveStatus auto={auto} />
         </View>
 
         {/* Avatar Upload */}
@@ -604,6 +650,7 @@ function EditProfileCharityScreen() {
               keyboardType="number-pad"
               maxLength={8}
             />
+            <AutoSaveStatus auto={bankAuto} hideIdle />
           </View>
         </View>
 
@@ -623,14 +670,18 @@ function EditProfileCharityScreen() {
           </View>
         )}
 
-        {/* Save Button */}
-        <Button
-          label={saving ? 'Saving...' : 'Save Profile'}
-          onPress={handleSaveProfile}
-          disabled={saving}
-          variant="primary"
-          size="lg"
-        />
+        {/* Done: changes are already saved (or saved now on the way out) */}
+        <View style={{ gap: Spacing.sm }}>
+          <Button
+            label={
+              [auto, bankAuto].some((a) => a.status === 'saving' || a.status === 'pending') ? 'Saving…' : 'Done'
+            }
+            onPress={() => router.back()}
+            variant="primary"
+            size="lg"
+          />
+          <AutoSaveStatus auto={auto} align="center" />
+        </View>
 
         {/* Change Password */}
         <Button

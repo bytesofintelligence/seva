@@ -14,6 +14,25 @@ import { supabase } from "@/lib/supabase";
 import { isValidPhone } from "@/lib/phone";
 import { SkillsPicker } from "@/components/Requirements";
 import { MAX_CUSTOM_SKILLS } from "@/constants/requirements";
+import { useAutoSave, useSaveBeforeLeaving } from "@/hooks/use-auto-save";
+import { AutoSaveStatus } from "@/components/AutoSaveStatus";
+
+interface VolunteerForm {
+  fullName: string;
+  phone: string;
+  bio: string;
+  location: string;
+  skills: string[];
+  customSkills: string[];
+}
+
+// Why the form can't be saved yet, or null when it can.
+const validateVolunteer = (f: VolunteerForm) =>
+  !f.fullName.trim()
+    ? "add your full name"
+    : !isValidPhone(f.phone)
+      ? "add a valid phone number so charities can reach you"
+      : null;
 
 interface VolunteerProfile {
   id: string;
@@ -30,7 +49,6 @@ export default function EditProfileVolunteerScreen() {
   const { session, signOut } = useAuth();
   const [profile, setProfile] = useState<VolunteerProfile | null>(null);
   const [loading, setLoading] = useState(true);
-  const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   // Form fields
@@ -43,6 +61,33 @@ export default function EditProfileVolunteerScreen() {
   const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
   const [showSevaId, setShowSevaId] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
+
+  // Every change saves itself a moment later (no Save button).
+  const auto = useAutoSave<VolunteerForm>({
+    value: { fullName, phone, bio, location, skills, customSkills },
+    validate: validateVolunteer,
+    save: async (f) => {
+      if (!session?.user.id) throw new Error("You're signed out");
+      const { error: updateError } = await supabase
+        .from("profiles")
+        .update({
+          full_name: f.fullName.trim(),
+          phone: f.phone.trim(),
+          bio: f.bio.trim() || null,
+          location: f.location.trim() || null,
+          skills: f.skills,
+          custom_skills: f.customSkills,
+          // Kept in step for the older app build that still reads these.
+          can_drive: f.skills.includes("own_car"),
+          can_drive_van: f.skills.includes("van"),
+          profile_completed: true,
+        })
+        .eq("id", session.user.id);
+      if (updateError) throw updateError;
+    },
+  });
+  // Back / swipe / Done: save anything pending, or ask if it can't be saved.
+  const allowLeave = useSaveBeforeLeaving([auto]);
 
   useEffect(() => {
     if (!session?.user.id) {
@@ -77,57 +122,19 @@ export default function EditProfileVolunteerScreen() {
       setSkills(data.skills ?? []);
       setCustomSkills(data.custom_skills ?? []);
       setAvatarUrl(data.avatar_url);
+      auto.reset({
+        fullName: data.full_name || "",
+        phone: data.phone || "",
+        bio: data.bio || "",
+        location: data.location || "",
+        skills: data.skills ?? [],
+        customSkills: data.custom_skills ?? [],
+      });
     } catch (err: any) {
       console.error("Error fetching profile:", err);
       setError(err?.message || "Failed to load profile");
     } finally {
       setLoading(false);
-    }
-  };
-
-  const handleSaveProfile = async () => {
-    if (!session?.user.id || !fullName.trim()) {
-      Alert.alert("Required", "Please enter your full name");
-      return;
-    }
-
-    if (!isValidPhone(phone)) {
-      Alert.alert("Required", "Please enter a valid phone number so charities can reach you");
-      return;
-    }
-
-    try {
-      setSaving(true);
-      setError(null);
-      await haptics.medium();
-
-      const { error: updateError } = await supabase
-        .from("profiles")
-        .update({
-          full_name: fullName.trim(),
-          phone: phone.trim(),
-          bio: bio.trim() || null,
-          location: location.trim() || null,
-          skills,
-          custom_skills: customSkills,
-          // Kept in step for the older app build that still reads these.
-          can_drive: skills.includes("own_car"),
-          can_drive_van: skills.includes("van"),
-          profile_completed: true,
-        })
-        .eq("id", session.user.id);
-
-      if (updateError) throw updateError;
-
-      await haptics.success();
-      Alert.alert("✓ Saved", "Your profile has been updated");
-      router.back();
-    } catch (err: any) {
-      console.error("Error saving profile:", err);
-      setError(err?.message || "Failed to save profile");
-      await haptics.warning();
-    } finally {
-      setSaving(false);
     }
   };
 
@@ -137,6 +144,8 @@ export default function EditProfileVolunteerScreen() {
 
   const handleSignOut = async () => {
     await haptics.medium();
+    await auto.flush();
+    allowLeave();
     await signOut();
     router.replace('/login');
   };
@@ -200,8 +209,9 @@ export default function EditProfileVolunteerScreen() {
         throw new Error(data.error || 'Failed to delete account');
       }
 
-      // Sign out and redirect
+      // Sign out and redirect (nothing left to save)
       await haptics.success();
+      allowLeave();
       await signOut();
       router.replace('/login');
 
@@ -263,6 +273,11 @@ export default function EditProfileVolunteerScreen() {
           >
             Edit Profile
           </ThemedText>
+        </View>
+
+        {/* Auto-save status: there's no Save button */}
+        <View style={{ marginTop: -Spacing.lg }}>
+          <AutoSaveStatus auto={auto} />
         </View>
 
         {/* Avatar Upload */}
@@ -350,20 +365,22 @@ export default function EditProfileVolunteerScreen() {
           </View>
         )}
 
+        {/* Done: changes are already saved (or saved now on the way out) */}
+        <View style={{ gap: Spacing.sm }}>
+          <Button
+            label={auto.status === "saving" || auto.status === "pending" ? "Saving…" : "Done"}
+            onPress={() => router.back()}
+            variant="primary"
+            size="lg"
+          />
+          <AutoSaveStatus auto={auto} align="center" />
+        </View>
+
         {/* View SEVA ID Button */}
         <Button
           label="View SEVA ID"
           onPress={() => setShowSevaId(true)}
           variant="ghost"
-          size="lg"
-        />
-
-        {/* Save Button */}
-        <Button
-          label={saving ? "Saving..." : "Save Profile"}
-          onPress={handleSaveProfile}
-          disabled={saving}
-          variant="primary"
           size="lg"
         />
 
