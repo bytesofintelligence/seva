@@ -8,6 +8,8 @@ import { AvatarDisplay } from '@/components/AvatarDisplay';
 import { ThemedText } from '@/components/themed-text';
 import { InstagramFeedWidget } from '@/components/InstagramFeedWidget';
 import { ReportLink } from '@/components/ReportLink';
+import { HideCharityControl } from '@/components/BlockControls';
+import { useAuth } from '@/context/auth-context';
 import { VerifiedBadge } from '@/components/VerifiedBadge';
 import { Spacing, Colors, BorderRadius, Typography } from '@/constants/design-tokens';
 import { supabase } from '@/lib/supabase';
@@ -34,6 +36,7 @@ interface CharityProfile {
 
 export default function CharityProfileScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
+  const { role } = useAuth();
   const [charity, setCharity] = useState<CharityProfile | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -342,6 +345,8 @@ export default function CharityProfileScreen() {
           />
         )}
 
+        {/* Hide (with undo) and report: Apple App Review 1.2 */}
+        {role === 'volunteer' && <HideCharityControl charityId={charity.id} charityName={charity.name} />}
         <ReportLink kind="charity" id={charity.id} name={charity.name} />
 
         <View style={{ height: Spacing.xl }} />

@@ -821,7 +821,7 @@ function CharityDashboardScreen() {
       <Screen scrollable onRefresh={fetchCharityAndOpportunities}>
         {/* Header: logo + SEVA and profile photo (same on every main page) */}
         <AppHeader />
-        <Text style={[Typography.screenTitle, { color: Colors.textPrimary, marginBottom: Spacing.lg }]}>
+        <Text style={[Typography.pageTitle, { color: Colors.textPrimary, marginBottom: Spacing.lg }]}>
           Dashboard
         </Text>
 

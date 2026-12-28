@@ -11,6 +11,7 @@ import { labelForCategory } from '@/constants/sponsorship-categories';
 import { formatQuantity } from '@/lib/sponsorship-math';
 import { useAuth } from '@/context/auth-context';
 import { useTabRefresh } from '@/lib/tab-refresh';
+import { fetchHiddenCharityIds } from '@/lib/blocking';
 import { useAutoRefresh } from '@/hooks/use-auto-refresh';
 import { supabase } from '@/lib/supabase';
 import { haptics } from '@/lib/haptics';
@@ -124,8 +125,10 @@ function DonateScreen() {
       };
     });
 
-    setItems(merged);
-  }, []);
+    // Hide items from charities this volunteer hid, or that blocked them (043).
+    const hidden = session?.user.id ? await fetchHiddenCharityIds(session.user.id) : new Set<string>();
+    setItems(merged.filter((it) => !hidden.has(it.charity_id)));
+  }, [session?.user.id]);
 
   const fetchMine = useCallback(async () => {
     if (!session?.user.id) return;
@@ -612,7 +615,7 @@ function DonateScreen() {
         {/* Header: logo + SEVA and profile photo (same on every main page) */}
         <AppHeader />
         <View style={{ marginBottom: Spacing.lg }}>
-          <Text style={[Typography.screenTitle, { color: Colors.textPrimary }]}>Sponsor a meal</Text>
+          <Text style={[Typography.pageTitle, { color: Colors.textPrimary }]}>Sponsor a meal</Text>
           <Text style={[Typography.body, { color: Colors.textSecondary, marginTop: 2 }]}>
             Small pledges add up to a full kitchen — see what's needed this week
           </Text>

@@ -8,7 +8,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { BackButton, Card } from '@/components/ui';
 import { SevaIntro } from '@/components/SevaIntro';
 import { Colors, Spacing, Typography } from '@/constants/design-tokens';
-import { SUPPORT_EMAIL } from '@/constants/support';
+import { PRIVACY_POLICY_URL, SUPPORT_EMAIL, TERMS_URL } from '@/constants/support';
 
 export default function AboutScreen() {
   const version = Constants.expoConfig?.version;
@@ -45,6 +45,15 @@ export default function AboutScreen() {
             <Text style={[Typography.body, { color: Colors.primary, fontWeight: '600' }]}>{SUPPORT_EMAIL}</Text>
           </TouchableOpacity>
         </Card>
+
+        <View style={{ flexDirection: 'row', justifyContent: 'center', gap: Spacing.lg, marginTop: Spacing.xl }}>
+          <TouchableOpacity onPress={() => Linking.openURL(PRIVACY_POLICY_URL)} accessibilityRole="link">
+            <Text style={[Typography.body, { color: Colors.primary, fontWeight: '600' }]}>Privacy Policy</Text>
+          </TouchableOpacity>
+          <TouchableOpacity onPress={() => Linking.openURL(TERMS_URL)} accessibilityRole="link">
+            <Text style={[Typography.body, { color: Colors.primary, fontWeight: '600' }]}>Terms of Use</Text>
+          </TouchableOpacity>
+        </View>
 
         {!!version && (
           <Text style={[Typography.meta, { color: Colors.textTertiary, textAlign: 'center', marginTop: Spacing.xl }]}>

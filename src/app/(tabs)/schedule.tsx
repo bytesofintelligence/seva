@@ -1,5 +1,5 @@
 import { useEffect, useState, useMemo, useCallback } from 'react';
-import { View, TouchableOpacity, SectionList, ScrollView, Alert, RefreshControl } from 'react-native';
+import { View, Text, TouchableOpacity, SectionList, ScrollView, Alert, RefreshControl } from 'react-native';
 import { useRouter, useFocusEffect } from 'expo-router';
 
 import { Screen, Card, Button } from '@/components/ui';
@@ -783,9 +783,9 @@ function ScheduleScreen() {
     <Screen scrollable={false}>
       {/* Header: logo + SEVA and profile photo (same on every main page) */}
       <AppHeader />
-      <ThemedText style={[Typography.screenTitle, { marginBottom: Spacing.lg, color: Colors.textPrimary }]}>
+      <Text style={[Typography.pageTitle, { marginBottom: Spacing.lg, color: Colors.textPrimary }]}>
         Schedule
-      </ThemedText>
+      </Text>
 
       {error && (
         <Card shadow="md" padding="lg" style={{ marginBottom: Spacing.lg }}>

@@ -9,6 +9,8 @@ import { ThemedText } from '@/components/themed-text';
 import { Spacing, Colors, BorderRadius } from '@/constants/design-tokens';
 import { supabase } from '@/lib/supabase';
 import { SkillsSection } from '@/components/Requirements';
+import { BlockVolunteerControl } from '@/components/BlockControls';
+import { ReportLink } from '@/components/ReportLink';
 
 interface VolunteerProfile {
   id: string;
@@ -249,6 +251,12 @@ export default function VolunteerProfileScreen() {
 
         {/* Skills */}
         <SkillsSection skills={volunteer.skills} customSkills={volunteer.custom_skills} />
+
+        {/* Block (with undo) and report: Apple App Review 1.2 */}
+        <View style={{ gap: Spacing.md, marginTop: Spacing.lg }}>
+          <BlockVolunteerControl volunteerId={volunteer.id} volunteerName={volunteer.full_name || 'this volunteer'} />
+          <ReportLink kind="volunteer" id={volunteer.id} name={volunteer.full_name || 'Volunteer'} />
+        </View>
 
         <View style={{ height: Spacing.xl }} />
       </ScrollView>

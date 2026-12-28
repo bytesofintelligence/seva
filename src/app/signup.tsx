@@ -5,6 +5,7 @@ import {
   TouchableOpacity,
   Platform,
   View,
+  Linking,
 } from 'react-native';
 import { useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -14,6 +15,8 @@ import { Button, Input, PasswordInput, Card, BackButton } from '@/components/ui'
 import { ThemedText } from '@/components/themed-text';
 import { Spacing, Colors, BorderRadius } from '@/constants/design-tokens';
 import { haptics } from '@/lib/haptics';
+import { Check } from 'lucide-react-native';
+import { PRIVACY_POLICY_URL, TERMS_URL } from '@/constants/support';
 import {
   PASSWORD_MIN_LENGTH,
   isValidEmail,
@@ -34,6 +37,8 @@ export default function SignupScreen() {
   const [confirmPassword, setConfirmPassword] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+  // Apple requires agreeing to the Terms (no tolerance for objectionable content).
+  const [agreed, setAgreed] = useState(false);
 
   const handleSignup = async () => {
     // Second guard against a double-tap creating two signup requests.
@@ -76,12 +81,19 @@ export default function SignupScreen() {
       return;
     }
 
+    if (!agreed) {
+      setError('Please agree to the Terms of Use and Privacy Policy to continue');
+      await haptics.warning();
+      return;
+    }
+
     setLoading(true);
     setError('');
     try {
       await haptics.medium();
       const { needsVerification } = await signUp(email, password, {
-        data: { role, full_name: fullName.trim() },
+        // When they agreed, kept with the account.
+        data: { role, full_name: fullName.trim(), terms_accepted_at: new Date().toISOString() },
       });
       await haptics.success();
 
@@ -293,9 +305,49 @@ export default function SignupScreen() {
                     {error}
                   </ThemedText>
                 </View>
-              ) : (
-                <View style={{ height: Spacing.sm + 18 + Spacing.sm + Spacing.sm }} />
-              )}
+              ) : null}
+
+              {/* Agree to the Terms and Privacy Policy (required) */}
+              <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: Spacing.sm, marginTop: Spacing.md }}>
+                <TouchableOpacity
+                  onPress={() => setAgreed((a) => !a)}
+                  disabled={loading}
+                  accessibilityRole="checkbox"
+                  accessibilityState={{ checked: agreed }}
+                  accessibilityLabel="I agree to the Terms of Use and Privacy Policy"
+                  hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+                  style={{
+                    width: 24,
+                    height: 24,
+                    borderRadius: 6,
+                    borderWidth: 2,
+                    borderColor: agreed ? Colors.primary : Colors.border,
+                    backgroundColor: agreed ? Colors.primary : Colors.cardBg,
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    marginTop: 1,
+                  }}
+                >
+                  {agreed && <Check size={16} color={Colors.cardBg} strokeWidth={3} />}
+                </TouchableOpacity>
+                <ThemedText style={{ flex: 1, color: Colors.textSecondary, fontSize: 13, lineHeight: 19 }}>
+                  {'I agree to the '}
+                  <ThemedText
+                    style={{ color: Colors.primary, fontSize: 13, fontWeight: '600', textDecorationLine: 'underline' }}
+                    onPress={() => Linking.openURL(TERMS_URL)}
+                  >
+                    Terms of Use
+                  </ThemedText>
+                  {' and '}
+                  <ThemedText
+                    style={{ color: Colors.primary, fontSize: 13, fontWeight: '600', textDecorationLine: 'underline' }}
+                    onPress={() => Linking.openURL(PRIVACY_POLICY_URL)}
+                  >
+                    Privacy Policy
+                  </ThemedText>
+                  {'. SEVA has no tolerance for offensive content or abusive behaviour.'}
+                </ThemedText>
+              </View>
             </Card>
           </View>
 
@@ -304,7 +356,7 @@ export default function SignupScreen() {
             <Button
               label={loading ? 'Creating...' : 'Sign Up'}
               onPress={handleSignup}
-              disabled={loading}
+              disabled={loading || !agreed}
               variant="primary"
               size="lg"
             />

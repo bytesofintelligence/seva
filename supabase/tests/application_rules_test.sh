@@ -402,6 +402,53 @@ as $CARA authenticated "update applications set status='pending' where $und and 
 as $DAN  authenticated "update applications set status='rejected' where $und and volunteer_id='$V51' returning id;" ZERO  "another charity can't touch it"
 
 echo
+echo "== AD. 043: blocking, hiding, coordinator deletion =="
+O_BLOCK=e0000000-0000-0000-0000-000000000046
+ITEMB=eeeeeeee-0000-4000-8000-000000000043
+"${P[@]}" -v ON_ERROR_STOP=1 -q -c "insert into opportunities (id, charity_id, title, signup_mode, target_volunteers, status) values ('$O_BLOCK','$CHARITY','Block test','auto_confirm',10,'active');" >/dev/null
+as $CARA authenticated "insert into sponsorship_items (id, charity_id, title, quantity_needed, total_cost, period_start, period_end) values ('$ITEMB','$CHARITY','Tea',10,10.00,current_date,current_date+7) returning id;" ALLOW "coordinator posts an item"
+# Coordinator blocks a volunteer
+as $CARA authenticated "insert into charity_blocks (charity_id, volunteer_id) values ('$CHARITY','$V43') returning volunteer_id;" ALLOW "coordinator blocks a volunteer"
+as $DAN  authenticated "insert into charity_blocks (charity_id, volunteer_id) values ('$CHARITY','$V44') returning volunteer_id;" DENY  "another coordinator can't block for this charity"
+as $V43  authenticated "insert into charity_blocks (charity_id, volunteer_id) values ('$DAN_CHARITY','$V42') returning volunteer_id;" DENY  "a volunteer can't create blocks"
+as $V43  authenticated "$(apply $V43 $O_BLOCK pending 1)" DENY  "blocked volunteer can't sign up"
+msg $V43 "$(apply $V43 $O_BLOCK pending 1)" "aren't available on your account" "...with a polite message"
+as $V43  authenticated "insert into pledges (item_id, volunteer_id, quantity, amount) values ('$ITEMB','$V43',1,1.00) returning id;" DENY "blocked volunteer can't pledge"
+as $V43  authenticated "select charity_id from charity_blocks where volunteer_id='$V43';" ALLOW "the volunteer can see they're blocked (so the app hides that charity)"
+as $V44  authenticated "select charity_id from charity_blocks;" ZERO  "other volunteers can't see anyone's blocks"
+as $V44  authenticated "$(apply $V44 $O_BLOCK pending 1)" ALLOW "an unblocked volunteer still signs up"
+as $V43  authenticated "delete from charity_blocks where volunteer_id='$V43' returning volunteer_id;" ZERO  "the volunteer can't unblock themselves"
+as $CARA authenticated "delete from charity_blocks where volunteer_id='$V43' returning volunteer_id;" ALLOW "coordinator unblocks"
+as $V43  authenticated "$(apply $V43 $O_BLOCK pending 1)" ALLOW "...and they can sign up again"
+# Volunteer hides a charity
+as $V45  authenticated "insert into hidden_charities (volunteer_id, charity_id) values ('$V45','$CHARITY') returning charity_id;" ALLOW "volunteer hides a charity"
+as $V45  authenticated "insert into hidden_charities (volunteer_id, charity_id) values ('$V46','$CHARITY') returning charity_id;" DENY  "...but not on someone else's behalf"
+as $V46  authenticated "select charity_id from hidden_charities;" ZERO  "nobody else sees that list"
+as $CARA authenticated "select charity_id from hidden_charities;" ZERO  "not even the charity"
+as $V45  authenticated "delete from hidden_charities where charity_id='$CHARITY' returning charity_id;" ALLOW "volunteer unhides it"
+# Coordinator deletes their account
+DELU=f1000000-0000-4000-8000-000000000043
+DELC=cccccccc-0000-4000-8000-000000000043
+DELO=e0000000-0000-0000-0000-000000000047
+"${P[@]}" -v ON_ERROR_STOP=1 -q -c "
+  insert into auth.users (id, email, email_confirmed_at, raw_user_meta_data) values ('$DELU','leaving@example.com',now(),'{\"role\":\"charity\",\"full_name\":\"Lee\"}');
+  update charity_access_requests set status='approved' where user_id='$DELU';
+  insert into charities (id, owner_id, name) values ('$DELC','$DELU','Leaving Kitchen');
+  insert into opportunities (id, charity_id, title, signup_mode, target_volunteers, status) values ('$DELO','$DELC','Last session','auto_confirm',5,'active');
+  insert into storage.objects (bucket_id, name) values ('opportunity-photos','$DELC/photo.jpg');" >/dev/null
+as $V47  authenticated "$(apply $V47 $DELO pending 1)" ALLOW "a volunteer signs up to the leaving charity"
+as $V47  authenticated "select 1 where delete_charity_account()->>'success' = 'false';" ALLOW "a volunteer can't delete a charity account"
+as $DELU authenticated "select 1 where delete_charity_account()->>'success' = 'false';" ALLOW "deletion waits while photos remain"
+is "select count(*) from charities where id='$DELC';" 1 "...so nothing is deleted yet"
+as $DELU authenticated "delete from storage.objects where bucket_id='opportunity-photos' and name='$DELC/photo.jpg' returning id;" ALLOW "coordinator removes their photos"
+as $DELU authenticated "select 1 where delete_charity_account()->>'success' = 'true';" ALLOW "coordinator deletes their account"
+is "select count(*) from auth.users where id='$DELU';" 0 "the login is gone"
+is "select count(*) from charities where id='$DELC';" 0 "the charity is gone"
+is "select count(*) from opportunities where charity_id='$DELC';" 0 "its sessions are gone"
+is "select count(*) from applications where opportunity_id='$DELO';" 0 "sign-ups to them are gone"
+is "select count(*) from profiles where id='$V47';" 1 "the volunteer's own account is untouched"
+
+echo
 echo "== U. role and profile privacy re-check (025/027/028) =="
 as $V2 authenticated "insert into profiles (id, role, full_name) values ('$V2','volunteer','x') on conflict (id) do update set role='charity' returning id;" DENY "upsert trick: insert as volunteer, conflict-update to charity"
 as $V2 authenticated "select role from profiles where id='$V2' and role='volunteer';" ALLOW "...role is still volunteer"

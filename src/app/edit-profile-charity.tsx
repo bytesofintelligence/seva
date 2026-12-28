@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { View, ScrollView, TouchableOpacity, Alert, Linking } from 'react-native';
+import { View, ScrollView, TouchableOpacity, Alert } from 'react-native';
 import { useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -14,6 +14,7 @@ import { withRoleGuard } from '@/components/auth/RoleGate';
 import { SUPPORT_EMAIL } from '@/constants/support';
 import { useAutoSave, useSaveBeforeLeaving } from '@/hooks/use-auto-save';
 import { AutoSaveStatus } from '@/components/AutoSaveStatus';
+import { BlockedVolunteersList } from '@/components/BlockControls';
 
 interface CharityProfile {
   id: string;
@@ -289,38 +290,77 @@ function EditProfileCharityScreen() {
     router.replace('/login');
   };
 
-  // Coordinator accounts can't be deleted directly from the app: the charity,
-  // its sessions and volunteers' sign-ups hang off this account, so deletion
-  // is handled by request (and confirmed with the charity) instead.
-  const handleRequestDeletion = () => {
+  // Delete the charity and this account, in the app (Apple 5.1.1(v)).
+  // Two clear warnings first: it can't be undone.
+  const [isDeleting, setIsDeleting] = useState(false);
+
+  const handleDeleteAccount = () => {
     Alert.alert(
-      'Request account deletion',
-      `Deleting a coordinator account also removes ${charity?.name || 'your charity'}, its sessions and its sponsorship items. ` +
-        `We'll open an email to ${SUPPORT_EMAIL}. Send it from your account's email address and we'll confirm with you before deleting anything.`,
+      'Delete your charity account?',
+      `This permanently deletes ${charity?.name || 'your charity'} and your login: every session, weekly series, sponsorship item and photo, and every volunteer's sign-up and pledge to them.\n\n` +
+        `Volunteers signed up to upcoming sessions won't be told automatically, so let them know first. If you claim Gift Aid, save the donors' declarations from your sponsorship items before deleting.\n\n` +
+        'This cannot be undone.',
       [
         { text: 'Cancel', style: 'cancel' },
         {
-          text: 'Open email',
-          onPress: async () => {
-            const subject = encodeURIComponent('Account deletion request');
-            const body = encodeURIComponent(
-              `Please delete my SEVA coordinator account and charity.\n\n` +
-                `Account email: ${session?.user.email ?? ''}\n` +
-                `Charity: ${charity?.name ?? ''}\n`
-            );
-            const url = `mailto:${SUPPORT_EMAIL}?subject=${subject}&body=${body}`;
-            try {
-              await Linking.openURL(url);
-            } catch {
-              Alert.alert(
-                'No email app found',
-                `Please email ${SUPPORT_EMAIL} from your account's email address with the subject "Account deletion request".`
-              );
-            }
-          },
+          text: 'Continue',
+          style: 'destructive',
+          onPress: () =>
+            Alert.alert(
+              'Are you sure?',
+              `${charity?.name || 'Your charity'} and everything in it will be deleted straight away. There's no way to get it back.`,
+              [
+                { text: 'Keep my account', style: 'cancel' },
+                { text: 'Delete permanently', style: 'destructive', onPress: confirmDeleteAccount },
+              ]
+            ),
         },
       ]
     );
+  };
+
+  // Every file under a Storage folder (in pages), so none are left behind.
+  const removeFolder = async (bucket: string, folder: string) => {
+    for (;;) {
+      const { data, error: listError } = await supabase.storage.from(bucket).list(folder, { limit: 100 });
+      if (listError) throw listError;
+      if (!data || data.length === 0) return;
+      const { error: removeError } = await supabase.storage
+        .from(bucket)
+        .remove(data.map((f) => `${folder}/${f.name}`));
+      if (removeError) throw removeError;
+      if (data.length < 100) return;
+    }
+  };
+
+  const confirmDeleteAccount = async () => {
+    if (!session?.user.id || !charity?.id) return;
+    setIsDeleting(true);
+    try {
+      await haptics.medium();
+      // Photos first: Storage files can only be removed through Storage, and
+      // the database refuses to delete the account while any remain (043).
+      await removeFolder('avatars', session.user.id);
+      await removeFolder('opportunity-photos', charity.id);
+
+      const { data, error: rpcError } = await supabase.rpc('delete_charity_account');
+      if (rpcError) throw rpcError;
+      if (data && !data.success) throw new Error(data.error || 'Could not delete your account');
+
+      await haptics.success();
+      allowLeave();
+      await signOut();
+      router.replace('/login');
+      Alert.alert('Account deleted', 'Your charity and account have been permanently deleted.');
+    } catch (err: any) {
+      console.error('Error deleting charity account:', err);
+      setIsDeleting(false);
+      await haptics.warning();
+      Alert.alert(
+        "Couldn't delete your account",
+        `${err?.message || 'Please try again.'}\n\nIf it keeps happening, email ${SUPPORT_EMAIL}.`
+      );
+    }
   };
 
   if (loading) {
@@ -679,6 +719,9 @@ function EditProfileCharityScreen() {
           <AutoSaveStatus auto={auto} align="center" />
         </View>
 
+        {/* Volunteers they've blocked, with "Unblock" (043) */}
+        <BlockedVolunteersList charityId={charity?.id} />
+
         {/* Change Password */}
         <Button
           label="Change Password"
@@ -695,9 +738,9 @@ function EditProfileCharityScreen() {
           size="lg"
         />
 
-        {/* Request account deletion - small text link, matches the volunteer profile */}
+        {/* Delete account - small text link, matches the volunteer profile */}
         <View style={{ marginTop: Spacing.lg, paddingTop: Spacing.lg, borderTopWidth: 1, borderTopColor: '#FFE5E5' }}>
-          <TouchableOpacity onPress={handleRequestDeletion} style={{ paddingVertical: Spacing.md }}>
+          <TouchableOpacity onPress={handleDeleteAccount} disabled={isDeleting} style={{ paddingVertical: Spacing.md }}>
             <ThemedText
               style={{
                 textAlign: 'center',
@@ -706,7 +749,7 @@ function EditProfileCharityScreen() {
                 fontWeight: '500',
               }}
             >
-              Request account deletion
+              {isDeleting ? 'Deleting account...' : 'Delete account'}
             </ThemedText>
           </TouchableOpacity>
         </View>

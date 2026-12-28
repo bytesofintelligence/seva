@@ -73,6 +73,14 @@ export const Typography = {
     fontWeight: '500' as const,
   },
 
+  // Main page title (Browse, Schedule, Donate, Dashboard, Sponsors): 26px / 700.
+  // One style so every main page heading matches.
+  pageTitle: {
+    fontSize: 26,
+    fontWeight: '700' as const,
+    letterSpacing: -0.3,
+  },
+
   // Screen title: 22px / 500 / textPrimary
   screenTitle: {
     fontSize: 22,

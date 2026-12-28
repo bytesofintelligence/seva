@@ -255,7 +255,7 @@ function SponsorsScreen() {
           }}
         >
           <View style={{ flex: 1 }}>
-            <Text style={[Typography.screenTitle, { color: Colors.textPrimary }]}>
+            <Text style={[Typography.pageTitle, { color: Colors.textPrimary }]}>
               Sponsorship
             </Text>
             <Text style={[Typography.body, { color: Colors.textSecondary, marginTop: 2 }]}>

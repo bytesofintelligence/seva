@@ -16,6 +16,7 @@ import { SkillsPicker } from "@/components/Requirements";
 import { MAX_CUSTOM_SKILLS } from "@/constants/requirements";
 import { useAutoSave, useSaveBeforeLeaving } from "@/hooks/use-auto-save";
 import { AutoSaveStatus } from "@/components/AutoSaveStatus";
+import { HiddenCharitiesList } from "@/components/BlockControls";
 
 interface VolunteerForm {
   fullName: string;
@@ -380,6 +381,9 @@ export default function EditProfileVolunteerScreen() {
           variant="ghost"
           size="lg"
         />
+
+        {/* Charities they've hidden, with "Show again" (043) */}
+        <HiddenCharitiesList />
 
         {/* Change Password */}
         <Button

@@ -8,7 +8,7 @@ import { useAuth } from '@/context/auth-context';
 
 type Props = {
   /** What is being reported, e.g. "opportunity" or "charity". */
-  kind: 'opportunity' | 'charity';
+  kind: 'opportunity' | 'charity' | 'volunteer';
   id: string;
   name: string;
 };

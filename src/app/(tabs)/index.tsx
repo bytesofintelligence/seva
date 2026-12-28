@@ -14,6 +14,7 @@ import { supabase } from "@/lib/supabase";
 import { greeting } from "@/lib/greeting";
 import { AppHeader } from "@/components/AppHeader";
 import { useTabRefresh } from "@/lib/tab-refresh";
+import { fetchHiddenCharityIds } from "@/lib/blocking";
 import { useAutoRefresh } from "@/hooks/use-auto-refresh";
 import { volunteerAvailability } from "@/lib/capacity";
 import {
@@ -172,6 +173,7 @@ function HomeScreen() {
           pickup_location,
           dropoff_location,
           duration_minutes,
+          charity_id,
           charities(name, avatar_url)
         `,
         )
@@ -211,10 +213,16 @@ function HomeScreen() {
         // Also hide opportunities that are at max capacity (pinned ones too: they behave like any other)
         // Also exclude opportunities with past dates (starts_at is in the past)
         const now = new Date();
+        // Charities this volunteer hid, or that blocked them (043).
+        const hiddenCharities = session?.user.id ? await fetchHiddenCharityIds(session.user.id) : new Set<string>();
         const enrichedData = data
           .filter((opp) => {
             // Exclude opportunities with past start dates
             if (opp.starts_at && new Date(opp.starts_at) <= now) {
+              return false;
+            }
+
+            if (hiddenCharities.has(opp.charity_id)) {
               return false;
             }
 
@@ -576,7 +584,7 @@ function HomeScreen() {
         </Text>
 
         {/* Screen title */}
-        <Text style={{ fontSize: 28, fontWeight: '600', color: Colors.textPrimary }}>
+        <Text style={[Typography.pageTitle, { color: Colors.textPrimary }]}>
           Discover ways to help
         </Text>
       </View>
