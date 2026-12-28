@@ -6,6 +6,7 @@ import { Clock, MapPin, Repeat2 } from "lucide-react-native";
 import { AvatarDisplay } from "@/components/AvatarDisplay";
 import { Button, Card, Input, Screen, Tag } from "@/components/ui";
 import { DateSelectionSheet } from "@/components/DateSelectionSheet";
+import { RequirementIconsRow } from "@/components/Requirements";
 import { Colors, Spacing, Typography, BorderRadius, Layout } from "@/constants/design-tokens";
 import { useAuth } from "@/context/auth-context";
 import { supabase } from "@/lib/supabase";
@@ -23,6 +24,8 @@ interface Opportunity {
   max_volunteers: number | null;
   starts_at: string | null;
   series_id: string | null;
+  requirements: string[] | null;
+  custom_tags: string[] | null;
   charities: {
     name: string;
     avatar_url: string | null;
@@ -134,6 +137,8 @@ function HomeScreen() {
           max_volunteers,
           starts_at,
           series_id,
+          requirements,
+          custom_tags,
           charities(name, avatar_url)
         `,
         )
@@ -417,6 +422,13 @@ function HomeScreen() {
               <Text style={[Typography.meta, { color: Colors.textSecondary }]}>
                 {item.series_id ? `Next: ${formatNextOccurrenceLabel(item.starts_at)}` : `${date} at ${time}`}
               </Text>
+            </View>
+          )}
+
+          {/* What it needs: up to 3 icons, "+N" for the rest */}
+          {((item.requirements?.length ?? 0) > 0 || (item.custom_tags?.length ?? 0) > 0) && (
+            <View style={{ marginBottom: Spacing.md }}>
+              <RequirementIconsRow requirements={item.requirements} customTags={item.custom_tags} />
             </View>
           )}
 

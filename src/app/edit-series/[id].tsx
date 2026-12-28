@@ -17,6 +17,8 @@ import { Spacing, Colors, BorderRadius } from '@/constants/design-tokens';
 import { supabase } from '@/lib/supabase';
 import { haptics } from '@/lib/haptics';
 import { clearOtherFlagships } from '@/lib/flagship';
+import { RequirementsPicker } from '@/components/Requirements';
+import { MAX_CUSTOM_TAGS } from '@/constants/requirements';
 import { withRoleGuard } from '@/components/auth/RoleGate';
 
 const OPPORTUNITY_TYPES = ['Delivery', 'On-site', 'Remote', 'Hybrid'];
@@ -30,6 +32,8 @@ interface SeriesTemplate {
   max_volunteers: number | null;
   signup_mode: 'review' | 'auto_confirm';
   featured: boolean;
+  requirements?: string[];
+  custom_tags?: string[];
 }
 
 function EditSeriesTemplateScreen() {
@@ -52,6 +56,8 @@ function EditSeriesTemplateScreen() {
   const [volunteersNeeded, setVolunteersNeeded] = useState('');
   const [maxVolunteers, setMaxVolunteers] = useState('');
   const [featured, setFeatured] = useState(false);
+  const [requirements, setRequirements] = useState<string[]>([]);
+  const [customTags, setCustomTags] = useState<string[]>([]);
   const [signupMode, setSignupMode] = useState<'review' | 'auto_confirm'>('review');
 
   useEffect(() => {
@@ -80,6 +86,8 @@ function EditSeriesTemplateScreen() {
       setVolunteersNeeded(template.target_volunteers ? String(template.target_volunteers) : '');
       setMaxVolunteers(template.max_volunteers ? String(template.max_volunteers) : '');
       setFeatured(!!template.featured);
+      setRequirements(template.requirements ?? []);
+      setCustomTags(template.custom_tags ?? []);
       setSignupMode(template.signup_mode || 'review');
 
       const { data: nextOcc } = await supabase
@@ -112,6 +120,8 @@ function EditSeriesTemplateScreen() {
       max_volunteers: maxVolunteersNum,
       signup_mode: signupMode,
       featured,
+      requirements,
+      custom_tags: customTags,
     };
   };
 
@@ -301,6 +311,15 @@ function EditSeriesTemplateScreen() {
         <Input label="Location *" value={location} onChangeText={setLocation} editable={!saving} />
         <Input label="Volunteers Needed *" value={volunteersNeeded} onChangeText={setVolunteersNeeded} keyboardType="number-pad" editable={!saving} />
         <Input label="Max Volunteers (Hard Cap) - Optional" value={maxVolunteers} onChangeText={setMaxVolunteers} keyboardType="number-pad" editable={!saving} />
+
+        <RequirementsPicker
+          selected={requirements}
+          onChangeSelected={setRequirements}
+          customTags={customTags}
+          onChangeCustomTags={setCustomTags}
+          maxCustom={MAX_CUSTOM_TAGS}
+          disabled={saving}
+        />
 
         <View>
           <ThemedText style={{ color: Colors.textPrimary, fontSize: 14, fontWeight: '600', marginBottom: Spacing.md }}>

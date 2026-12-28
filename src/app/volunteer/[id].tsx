@@ -8,6 +8,7 @@ import { AvatarDisplay } from '@/components/AvatarDisplay';
 import { ThemedText } from '@/components/themed-text';
 import { Spacing, Colors, BorderRadius } from '@/constants/design-tokens';
 import { supabase } from '@/lib/supabase';
+import { SkillsSection } from '@/components/Requirements';
 
 interface VolunteerProfile {
   id: string;
@@ -17,8 +18,8 @@ interface VolunteerProfile {
   location: string | null;
   phone: string | null;
   volunteer_id: string | null;
-  can_drive: boolean;
-  can_drive_van: boolean;
+  skills: string[] | null;
+  custom_skills: string[] | null;
 }
 
 export default function VolunteerProfileScreen() {
@@ -44,7 +45,7 @@ export default function VolunteerProfileScreen() {
       const { data, error: fetchError } = await supabase
         .from('profiles')
         .select(
-          'id, full_name, avatar_url, bio, location, phone, volunteer_id, can_drive, can_drive_van'
+          'id, full_name, avatar_url, bio, location, phone, volunteer_id, skills, custom_skills'
         )
         .eq('id', id)
         .single();
@@ -254,81 +255,8 @@ export default function VolunteerProfileScreen() {
           </Card>
         )}
 
-        {/* Capabilities */}
-        {(volunteer.can_drive || volunteer.can_drive_van) && (
-          <Card shadow="sm" padding="lg" style={{ marginBottom: Spacing.lg }}>
-            <ThemedText
-              style={{
-                color: Colors.textSecondary,
-                fontSize: 12,
-                marginBottom: Spacing.md,
-                fontWeight: '600',
-              }}
-            >
-              SKILLS
-            </ThemedText>
-
-            <View style={{ gap: Spacing.sm }}>
-              {volunteer.can_drive && (
-                <View
-                  style={{
-                    flexDirection: 'row',
-                    alignItems: 'center',
-                    paddingVertical: Spacing.sm,
-                  }}
-                >
-                  <ThemedText
-                    style={{
-                      color: Colors.primary,
-                      fontSize: 18,
-                      marginRight: Spacing.md,
-                    }}
-                  >
-                    🚗
-                  </ThemedText>
-                  <ThemedText
-                    style={{
-                      color: Colors.textPrimary,
-                      fontSize: 14,
-                      fontWeight: '500',
-                    }}
-                  >
-                    Can drive (own car)
-                  </ThemedText>
-                </View>
-              )}
-
-              {volunteer.can_drive_van && (
-                <View
-                  style={{
-                    flexDirection: 'row',
-                    alignItems: 'center',
-                    paddingVertical: Spacing.sm,
-                  }}
-                >
-                  <ThemedText
-                    style={{
-                      color: Colors.primary,
-                      fontSize: 18,
-                      marginRight: Spacing.md,
-                    }}
-                  >
-                    🚐
-                  </ThemedText>
-                  <ThemedText
-                    style={{
-                      color: Colors.textPrimary,
-                      fontSize: 14,
-                      fontWeight: '500',
-                    }}
-                  >
-                    Can drive a van
-                  </ThemedText>
-                </View>
-              )}
-            </View>
-          </Card>
-        )}
+        {/* Skills */}
+        <SkillsSection skills={volunteer.skills} customSkills={volunteer.custom_skills} />
 
         <View style={{ height: Spacing.xl }} />
       </ScrollView>

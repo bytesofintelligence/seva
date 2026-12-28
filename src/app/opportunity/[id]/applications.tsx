@@ -10,6 +10,7 @@ import { haptics } from '@/lib/haptics';
 import { supabase } from '@/lib/supabase';
 import { ApplicationStatus } from '@/types/status';
 import { withRoleGuard } from '@/components/auth/RoleGate';
+import { ApplicantSkills } from '@/components/Requirements';
 
 interface Application {
   id: string;
@@ -23,8 +24,8 @@ interface Application {
     phone: string | null;
     bio: string | null;
     location: string | null;
-    can_drive: boolean;
-    can_drive_van: boolean;
+    skills: string[] | null;
+    custom_skills: string[] | null;
   } | null;
 }
 
@@ -33,6 +34,7 @@ interface Opportunity {
   title: string;
   target_volunteers: number | null;
   signup_mode: 'review' | 'auto_confirm';
+  requirements: string[] | null;
 }
 
 interface OpportunityStats {
@@ -61,7 +63,7 @@ function ApplicationsScreen() {
       // Fetch opportunity data
       const { data: oppData, error: oppError } = await supabase
         .from('opportunities')
-        .select('id, title, target_volunteers, signup_mode')
+        .select('id, title, target_volunteers, signup_mode, requirements')
         .eq('id', opportunityId)
         .single();
 
@@ -98,8 +100,8 @@ function ApplicationsScreen() {
             phone,
             bio,
             location,
-            can_drive,
-            can_drive_van
+            skills,
+            custom_skills
           )
         `
         )
@@ -305,33 +307,13 @@ function ApplicationsScreen() {
             Applied {formatDate(item.applied_at)}
           </ThemedText>
 
-          {/* Volunteer Capabilities */}
-          {(item.profiles?.can_drive || item.profiles?.can_drive_van) && (
-            <View
-              style={{
-                backgroundColor: Colors.primaryTintBg,
-                paddingHorizontal: Spacing.md,
-                paddingVertical: Spacing.sm,
-                borderRadius: BorderRadius.md,
-                marginTop: Spacing.sm,
-              }}
-            >
-              <ThemedText
-                style={{
-                  color: Colors.primary,
-                  fontSize: 11,
-                  fontWeight: '600',
-                }}
-              >
-                {[
-                  item.profiles?.can_drive && '🚗 Can drive (own car)',
-                  item.profiles?.can_drive_van && '🚐 Can drive van',
-                ]
-                  .filter(Boolean)
-                  .join(' • ')}
-              </ThemedText>
-            </View>
-          )}
+          {/* How they match what this opportunity needs */}
+          <ApplicantSkills
+            requirements={opportunity?.requirements}
+            skills={item.profiles?.skills}
+            customSkills={item.profiles?.custom_skills}
+            onPressMore={() => router.push(`/volunteer/${item.volunteer_id}`)}
+          />
         </View>
 
         {/* Status Badge */}

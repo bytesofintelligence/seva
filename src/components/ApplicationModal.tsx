@@ -17,6 +17,7 @@ import { haptics } from '@/lib/haptics';
 import { useAuth } from '@/context/auth-context';
 import { ApplicationStatus } from '@/types/status';
 import { isValidPhone } from '@/lib/phone';
+import { Requirement, missingRequirements } from '@/constants/requirements';
 
 interface ApplicationModalProps {
   visible: boolean;
@@ -51,6 +52,9 @@ export function ApplicationModal({
   // anyone who skipped onboarding) may have no phone yet, so ask for it here.
   const [needsPhone, setNeedsPhone] = useState(false);
   const [phone, setPhone] = useState('');
+  // Requirements the volunteer's profile doesn't list. Shown as a gentle
+  // note only; anyone can still apply.
+  const [notOnProfile, setNotOnProfile] = useState<Requirement[]>([]);
 
   // Fetch opportunity details when modal opens
   useEffect(() => {
@@ -63,7 +67,7 @@ export function ApplicationModal({
     try {
       const { data, error: oppError } = await supabase
         .from('opportunities')
-        .select('requires_additional_info, additional_info_prompt, target_volunteers')
+        .select('requires_additional_info, additional_info_prompt, target_volunteers, requirements')
         .eq('id', opportunityId)
         .single();
 
@@ -76,10 +80,11 @@ export function ApplicationModal({
       if (session?.user.id) {
         const { data: profileData } = await supabase
           .from('profiles')
-          .select('phone')
+          .select('phone, skills')
           .eq('id', session.user.id)
           .single();
         setNeedsPhone(!profileData?.phone?.trim());
+        setNotOnProfile(missingRequirements(data?.requirements, profileData?.skills));
       }
     } catch (err) {
       console.error('Error fetching opportunity details:', err);
@@ -101,6 +106,7 @@ export function ApplicationModal({
       setEditingPartySize(false);
       setNeedsPhone(false);
       setPhone('');
+      setNotOnProfile([]);
     }
   }, [visible]);
 
@@ -498,6 +504,12 @@ export function ApplicationModal({
                 </ThemedText>
               </View>
 
+              {notOnProfile.length > 0 && (
+                <ThemedText style={{ color: Colors.textSecondary, fontSize: 13, lineHeight: 18 }}>
+                  {`This one asks for ${joinLabels(notOnProfile.map((r) => r.label))}, which ${notOnProfile.length === 1 ? "isn't" : "aren't"} on your profile yet. You're still very welcome to offer to help.`}
+                </ThemedText>
+              )}
+
               {needsPhone && (
                 <View>
                   <ThemedText
@@ -775,4 +787,10 @@ export function ApplicationModal({
       </KeyboardAvoidingView>
     </Modal>
   );
+}
+
+// "a", "a and b", "a, b and c"
+function joinLabels(items: string[]): string {
+  if (items.length <= 1) return items[0] ?? '';
+  return `${items.slice(0, -1).join(', ')} and ${items[items.length - 1]}`;
 }

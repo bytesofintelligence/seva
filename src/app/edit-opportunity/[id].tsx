@@ -17,6 +17,8 @@ import { Spacing, Colors, BorderRadius } from '@/constants/design-tokens';
 import { supabase } from '@/lib/supabase';
 import { haptics } from '@/lib/haptics';
 import { clearOtherFlagships } from '@/lib/flagship';
+import { RequirementsPicker } from '@/components/Requirements';
+import { MAX_CUSTOM_TAGS } from '@/constants/requirements';
 import { withRoleGuard } from '@/components/auth/RoleGate';
 
 const OPPORTUNITY_TYPES = ['Delivery', 'On-site', 'Remote', 'Hybrid'];
@@ -37,6 +39,8 @@ function EditOpportunityScreen() {
   const [volunteersNeeded, setVolunteersNeeded] = useState('');
   const [maxVolunteers, setMaxVolunteers] = useState('');
   const [featured, setFeatured] = useState(false);
+  const [requirements, setRequirements] = useState<string[]>([]);
+  const [customTags, setCustomTags] = useState<string[]>([]);
   const [signupMode, setSignupMode] = useState<'review' | 'auto_confirm'>('review');
   const [showDatePicker, setShowDatePicker] = useState(false);
   const [showTimePicker, setShowTimePicker] = useState(false);
@@ -69,6 +73,8 @@ function EditOpportunityScreen() {
       setVolunteersNeeded(data.target_volunteers ? String(data.target_volunteers) : '');
       setMaxVolunteers(data.max_volunteers ? String(data.max_volunteers) : '');
       setFeatured(!!data.featured);
+      setRequirements(data.requirements ?? []);
+      setCustomTags(data.custom_tags ?? []);
       setSignupMode(data.signup_mode || 'review');
       setCharityId(data.charity_id);
       setOriginalStatus(data.status);
@@ -122,6 +128,8 @@ function EditOpportunityScreen() {
       target_volunteers: isNaN(volunteersNeededNum) ? null : volunteersNeededNum,
       max_volunteers: maxVolunteersNum,
       featured,
+      requirements,
+      custom_tags: customTags,
       signup_mode: signupMode,
       starts_at: startsAt ? startsAt.toISOString() : null,
     };
@@ -379,6 +387,15 @@ function EditOpportunityScreen() {
         <Input label="Volunteers Needed *" placeholder="e.g., 10" value={volunteersNeeded} onChangeText={setVolunteersNeeded} keyboardType="number-pad" editable={!saving} />
 
         <Input label="Max Volunteers (Hard Cap) - Optional" placeholder="Leave blank for unlimited" value={maxVolunteers} onChangeText={setMaxVolunteers} keyboardType="number-pad" editable={!saving} />
+
+        <RequirementsPicker
+          selected={requirements}
+          onChangeSelected={setRequirements}
+          customTags={customTags}
+          onChangeCustomTags={setCustomTags}
+          maxCustom={MAX_CUSTOM_TAGS}
+          disabled={saving}
+        />
 
         <View>
           <ThemedText style={{ color: Colors.textPrimary, fontSize: 14, fontWeight: '600', marginBottom: Spacing.md }}>

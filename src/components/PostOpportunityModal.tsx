@@ -18,6 +18,8 @@ import { Spacing, Colors, BorderRadius } from '@/constants/design-tokens';
 import { supabase } from '@/lib/supabase';
 import { haptics } from '@/lib/haptics';
 import { clearOtherFlagships } from '@/lib/flagship';
+import { RequirementsPicker } from '@/components/Requirements';
+import { MAX_CUSTOM_TAGS } from '@/constants/requirements';
 
 interface PostOpportunityModalProps {
   visible: boolean;
@@ -62,6 +64,8 @@ export function PostOpportunityModal({
   const [startsAt, setStartsAt] = useState<Date>(new Date());
   const [volunteersNeeded, setVolunteersNeeded] = useState('');
   const [featured, setFeatured] = useState(false);
+  const [requirements, setRequirements] = useState<string[]>([]);
+  const [customTags, setCustomTags] = useState<string[]>([]);
   const [signupMode, setSignupMode] = useState<'review' | 'auto_confirm'>('review');
   const [maxVolunteers, setMaxVolunteers] = useState('');
   const [requiresAdditionalInfo, setRequiresAdditionalInfo] = useState(false);
@@ -137,6 +141,8 @@ export function PostOpportunityModal({
       max_volunteers: maxVolunteersNum,
       requires_additional_info: requiresAdditionalInfo,
       additional_info_prompt: requiresAdditionalInfo ? additionalInfoPrompt.trim() || null : null,
+      requirements,
+      custom_tags: customTags,
     });
 
     if (insertError) {
@@ -160,6 +166,8 @@ export function PostOpportunityModal({
       max_volunteers: maxVolunteersNum,
       signup_mode: signupMode,
       featured,
+      requirements,
+      custom_tags: customTags,
     };
 
     const exceptionDateStrings = exceptionDates.map(toLocalDateString);
@@ -322,6 +330,8 @@ export function PostOpportunityModal({
     setStartsAt(new Date());
     setVolunteersNeeded('');
     setFeatured(false);
+    setRequirements([]);
+    setCustomTags([]);
     setSignupMode('review');
     setMaxVolunteers('');
     setRequiresAdditionalInfo(false);
@@ -835,6 +845,16 @@ export function PostOpportunityModal({
                 onChangeText={setVolunteersNeeded}
                 keyboardType="number-pad"
                 editable={!loading}
+              />
+
+              {/* What does this need? */}
+              <RequirementsPicker
+                selected={requirements}
+                onChangeSelected={setRequirements}
+                customTags={customTags}
+                onChangeCustomTags={setCustomTags}
+                maxCustom={MAX_CUSTOM_TAGS}
+                disabled={loading}
               />
 
               {/* Pin to top toggle */}

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { View, ScrollView, TouchableOpacity, Alert } from 'react-native';
+import { View, ScrollView, Alert } from 'react-native';
 import { useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -11,6 +11,8 @@ import { useAuth } from '@/context/auth-context';
 import { haptics } from '@/lib/haptics';
 import { supabase } from '@/lib/supabase';
 import { isValidPhone } from '@/lib/phone';
+import { SkillsPicker } from '@/components/Requirements';
+import { MAX_CUSTOM_SKILLS } from '@/constants/requirements';
 
 interface VolunteerProfile {
   id: string;
@@ -19,8 +21,8 @@ interface VolunteerProfile {
   avatar_url: string | null;
   bio: string | null;
   location: string | null;
-  can_drive: boolean;
-  can_drive_van: boolean;
+  skills: string[] | null;
+  custom_skills: string[] | null;
   profile_completed: boolean;
 }
 
@@ -36,8 +38,8 @@ export default function OnboardingProfileVolunteerScreen() {
   const [phone, setPhone] = useState('');
   const [bio, setBio] = useState('');
   const [location, setLocation] = useState('');
-  const [canDrive, setCanDrive] = useState(false);
-  const [canDriveVan, setCanDriveVan] = useState(false);
+  const [skills, setSkills] = useState<string[]>([]);
+  const [customSkills, setCustomSkills] = useState<string[]>([]);
   const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
 
   useEffect(() => {
@@ -61,8 +63,8 @@ export default function OnboardingProfileVolunteerScreen() {
         setPhone(data.phone || '');
         setBio(data.bio || '');
         setLocation(data.location || '');
-        setCanDrive(data.can_drive || false);
-        setCanDriveVan(data.can_drive_van || false);
+        setSkills(data.skills ?? []);
+        setCustomSkills(data.custom_skills ?? []);
         setAvatarUrl(data.avatar_url);
       }
     } catch (err) {
@@ -107,8 +109,11 @@ export default function OnboardingProfileVolunteerScreen() {
           phone: phone.trim(),
           bio: bio.trim() || null,
           location: location.trim() || null,
-          can_drive: canDrive,
-          can_drive_van: canDriveVan,
+          skills,
+          custom_skills: customSkills,
+          // Kept in step for the older app build that still reads these.
+          can_drive: skills.includes('own_car'),
+          can_drive_van: skills.includes('van'),
           profile_completed: true, // Mark onboarding as complete
         })
         .eq('id', session.user.id);
@@ -271,78 +276,13 @@ export default function OnboardingProfileVolunteerScreen() {
             Skills (optional)
           </ThemedText>
 
-          <View style={{ gap: Spacing.md }}>
-            {/* Can Drive Toggle */}
-            <TouchableOpacity
-              onPress={() => setCanDrive(!canDrive)}
-              style={{
-                flexDirection: 'row',
-                alignItems: 'center',
-                justifyContent: 'space-between',
-                paddingVertical: Spacing.sm,
-              }}
-            >
-              <ThemedText style={{ color: Colors.textPrimary, flex: 1 }}>
-                I can drive and am willing to use my own car
-              </ThemedText>
-              <View
-                style={{
-                  width: 50,
-                  height: 28,
-                  borderRadius: 14,
-                  backgroundColor: canDrive ? Colors.primary : Colors.border,
-                  justifyContent: 'center',
-                  paddingHorizontal: 2,
-                }}
-              >
-                <View
-                  style={{
-                    width: 24,
-                    height: 24,
-                    borderRadius: 12,
-                    backgroundColor: Colors.cardBg,
-                    marginLeft: canDrive ? 24 : 0,
-                  }}
-                />
-              </View>
-            </TouchableOpacity>
-
-            {/* Can Drive Van Toggle */}
-            <TouchableOpacity
-              onPress={() => setCanDriveVan(!canDriveVan)}
-              style={{
-                flexDirection: 'row',
-                alignItems: 'center',
-                justifyContent: 'space-between',
-                paddingVertical: Spacing.sm,
-              }}
-            >
-              <ThemedText style={{ color: Colors.textPrimary }}>
-                I can drive a van
-              </ThemedText>
-              <View
-                style={{
-                  width: 50,
-                  height: 28,
-                  borderRadius: 14,
-                  backgroundColor: canDriveVan ? Colors.primary : Colors.border,
-                  justifyContent: 'center',
-                  paddingHorizontal: 2,
-                }}
-              >
-                <View
-                  style={{
-                    width: 24,
-                    height: 24,
-                    borderRadius: 12,
-                    backgroundColor: Colors.cardBg,
-                    marginLeft: canDriveVan ? 24 : 0,
-                  }}
-                />
-              </View>
-            </TouchableOpacity>
-
-          </View>
+          <SkillsPicker
+            skills={skills}
+            onChangeSkills={setSkills}
+            customSkills={customSkills}
+            onChangeCustomSkills={setCustomSkills}
+            maxCustom={MAX_CUSTOM_SKILLS}
+          />
         </Card>
 
         {/* Action Buttons */}

@@ -12,6 +12,7 @@ import { LocationCard } from '@/components/LocationCard';
 import { InstagramFeed } from '@/components/InstagramFeed';
 import { ReportLink } from '@/components/ReportLink';
 import { VerifiedBadge } from '@/components/VerifiedBadge';
+import { WhatToKnow } from '@/components/Requirements';
 import { useAuth } from '@/context/auth-context';
 import { supabase } from '@/lib/supabase';
 import { ACTIVE_STATUSES } from '@/types/status';
@@ -28,6 +29,8 @@ interface Opportunity {
   signup_mode: 'review' | 'auto_confirm';
   target_volunteers: number | null;
   max_volunteers: number | null;
+  requirements: string[] | null;
+  custom_tags: string[] | null;
   charities: {
     id: string;
     name: string;
@@ -128,6 +131,8 @@ export default function OpportunityDetailScreen() {
           signup_mode,
           target_volunteers,
           max_volunteers,
+          requirements,
+          custom_tags,
           charities(
             id,
             name,
@@ -512,6 +517,9 @@ export default function OpportunityDetailScreen() {
               )}
             </Card>
           </View>
+
+          {/* What to know: requirements and custom tags */}
+          <WhatToKnow requirements={opportunity.requirements} customTags={opportunity.custom_tags} />
 
           {/* Description */}
           <View>

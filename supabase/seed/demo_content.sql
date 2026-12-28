@@ -159,7 +159,9 @@ BEGIN
        'target_volunteers', 10,
        'max_volunteers', 12,
        'signup_mode', 'auto_confirm',
-       'featured', false))
+       'featured', false,
+       'requirements', jsonb_build_array('on_feet', 'good_for_families'),
+       'custom_tags', jsonb_build_array('Aprons provided')))
   RETURNING id INTO v_series;
 
   PERFORM public.generate_series_occurrences(v_series, v_base, 12);
@@ -213,6 +215,18 @@ BEGIN
   PERFORM set_config('request.jwt.claim.sub', v_coordinator::TEXT, true);
   UPDATE public.pledges SET status = 'received' WHERE id = v_pledge;
   PERFORM set_config('request.jwt.claim.sub', '', true);
+
+  -- ---- "What does this need?" tags and volunteer skills (migration 034) ---
+  UPDATE public.opportunities SET requirements = '{on_feet,outdoors,good_for_families,packed_lunch}'
+  WHERE charity_id = v_charity AND title = 'Community Food Drive';
+  UPDATE public.opportunities SET requirements = '{own_car,heavy_lifting,age_18}', custom_tags = '{Bring gloves}'
+  WHERE charity_id = v_charity AND title = 'Food Parcel Delivery Round';
+  UPDATE public.opportunities SET requirements = '{dbs,speaks_gujarati}'
+  WHERE charity_id = v_charity AND title = 'Phone Befriending';
+  UPDATE public.opportunities SET requirements = '{heavy_lifting,on_feet,step_free}'
+  WHERE charity_id = v_charity AND title = 'Warehouse Sort & Pack';
+  UPDATE public.profiles SET skills = '{own_car,heavy_lifting,age_18}', custom_skills = '{Baking}'
+  WHERE id = v_volunteer;
 
   RAISE NOTICE 'Demo content created for % (charity %)', c_charity_name, v_charity;
 END $$;

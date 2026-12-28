@@ -8,6 +8,7 @@ import { AvatarDisplay } from '@/components/AvatarDisplay';
 import { Spacing, Colors, BorderRadius, Typography, Layout } from '@/constants/design-tokens';
 import { supabase } from '@/lib/supabase';
 import { withRoleGuard } from '@/components/auth/RoleGate';
+import { SkillChips } from '@/components/Requirements';
 
 interface VolunteerProfile {
   id: string;
@@ -16,8 +17,8 @@ interface VolunteerProfile {
   volunteer_id: string;
   bio: string | null;
   location: string | null;
-  can_drive: boolean;
-  can_drive_van: boolean;
+  skills: string[] | null;
+  custom_skills: string[] | null;
 }
 
 function VolunteerDirectoryScreen() {
@@ -41,7 +42,7 @@ function VolunteerDirectoryScreen() {
 
       const { data, error: fetchError } = await supabase
         .from('profiles')
-        .select('id, full_name, avatar_url, volunteer_id, bio, location, can_drive, can_drive_van')
+        .select('id, full_name, avatar_url, volunteer_id, bio, location, skills, custom_skills')
         .eq('role', 'volunteer')
         .order('created_at', { ascending: false });
 
@@ -119,36 +120,7 @@ function VolunteerDirectoryScreen() {
             )}
 
             {/* Skills */}
-            <View style={{ flexDirection: 'row', gap: Spacing.sm, flexWrap: 'wrap' }}>
-              {item.can_drive && (
-                <View
-                  style={{
-                    backgroundColor: Colors.category.blue.bg,
-                    paddingHorizontal: Spacing.sm,
-                    paddingVertical: 2,
-                    borderRadius: BorderRadius.sm,
-                  }}
-                >
-                  <Text style={[Typography.badge, { color: Colors.category.blue.text }]}>
-                    Drives
-                  </Text>
-                </View>
-              )}
-              {item.can_drive_van && (
-                <View
-                  style={{
-                    backgroundColor: Colors.category.blue.bg,
-                    paddingHorizontal: Spacing.sm,
-                    paddingVertical: 2,
-                    borderRadius: BorderRadius.sm,
-                  }}
-                >
-                  <Text style={[Typography.badge, { color: Colors.category.blue.text }]}>
-                    Van Driver
-                  </Text>
-                </View>
-              )}
-            </View>
+            <SkillChips skills={item.skills} customSkills={item.custom_skills} />
           </View>
         </View>
       </Card>

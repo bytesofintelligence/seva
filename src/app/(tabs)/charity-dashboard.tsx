@@ -12,6 +12,7 @@ import { timeOfDay } from '@/lib/greeting';
 import { startOfTodayIso } from '@/lib/dates';
 import { PostOpportunityModal } from '@/components/PostOpportunityModal';
 import { FeaturedEventPanel } from '@/components/FeaturedEventPanel';
+import { RequirementIconsRow } from '@/components/Requirements';
 import { OpportunityActionSheet } from '@/components/OpportunityActionSheet';
 import { SeriesActionSheet } from '@/components/SeriesActionSheet';
 import DateTimePicker from '@react-native-community/datetimepicker';
@@ -36,6 +37,8 @@ interface Opportunity {
   starts_at: string | null;
   occurrence_date: string | null;
   series_id: string | null;
+  requirements?: string[] | null;
+  custom_tags?: string[] | null;
   _applicationCount?: number;
 }
 
@@ -272,7 +275,7 @@ function CharityDashboardScreen() {
       // 12-week series would render 12 near-identical event cards.
       const { data: oppsData, error: oppsError } = await supabase
         .from('opportunities')
-        .select('id, title, status, type, location, created_at, starts_at, occurrence_date, series_id')
+        .select('id, title, status, type, location, created_at, starts_at, occurrence_date, series_id, requirements, custom_tags')
         .eq('charity_id', charityData.id)
         .is('series_id', null)
         .order('created_at', { ascending: false });
@@ -613,6 +616,12 @@ function CharityDashboardScreen() {
               <Text style={[Typography.meta, { color: Colors.textSecondary }]}>
                 📍 {item.location}
               </Text>
+
+              {((item.requirements?.length ?? 0) > 0 || (item.custom_tags?.length ?? 0) > 0) && (
+                <View style={{ marginTop: Spacing.sm }}>
+                  <RequirementIconsRow requirements={item.requirements} customTags={item.custom_tags} />
+                </View>
+              )}
             </View>
 
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: Spacing.sm }}>

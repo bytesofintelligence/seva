@@ -232,6 +232,20 @@ as $CARA authenticated "update charities set verified=false, contact_name='Priya
 is "select verified::text || '/' || contact_name from charities where id='$CHARITY';" "true/Priya" "...contact saved, verified kept by admin"
 
 echo
+echo "== X. 034: requirements, custom tags, skills =="
+SERIES=dddddddd-0000-4000-8000-000000000034
+as $V6   authenticated "update profiles set skills='{own_car,van}', custom_skills='{Video editing}' where id='$V6' returning id;" ALLOW "volunteer saves skills"
+as $V6   authenticated "update profiles set custom_skills=array_fill('x'::text, array[11]) where id='$V6' returning id;"   DENY  "volunteer saves 11 custom skills"
+as $V6   authenticated "update profiles set custom_skills='{\"\"}' where id='$V6' returning id;"                         DENY  "volunteer saves a blank custom skill"
+as $CARA authenticated "update opportunities set requirements='{own_car,heavy_lifting}', custom_tags='{Bring gloves}' where id='$O_AUTO' returning id;" ALLOW "coordinator tags an opportunity"
+as $CARA authenticated "update opportunities set custom_tags=array[repeat('x',31)] where id='$O_AUTO' returning id;" DENY  "custom tag longer than 30 characters"
+"${P[@]}" -q -c "insert into opportunity_series (id, charity_id, title, recurrence_type, recurrence_day_of_week, template)
+  values ('$SERIES','$CHARITY','Tagged series','weekly',5,
+  '{\"title\":\"Tagged series\",\"location\":\"Hall\",\"type\":\"on-site\",\"target_volunteers\":5,\"signup_mode\":\"review\",\"requirements\":[\"van\",\"age_18\"],\"custom_tags\":[\"Speaks Tamil\"]}');" >/dev/null
+as $CARA authenticated "select generate_series_occurrences('$SERIES', current_date, 2);" ALLOW "coordinator generates weeks for a tagged series"
+is "select distinct array_to_string(requirements,',') || '|' || array_to_string(custom_tags,',') from opportunities where series_id='$SERIES';" "van,age_18|Speaks Tamil" "...every generated week carries the tags"
+
+echo
 echo "== U. role and profile privacy re-check (025/027/028) =="
 as $V2 authenticated "insert into profiles (id, role, full_name) values ('$V2','volunteer','x') on conflict (id) do update set role='charity' returning id;" DENY "upsert trick: insert as volunteer, conflict-update to charity"
 as $V2 authenticated "select role from profiles where id='$V2' and role='volunteer';" ALLOW "...role is still volunteer"
