@@ -13,7 +13,7 @@ import {
 } from '@/constants/sponsorship-categories';
 import { supabase } from '@/lib/supabase';
 import { haptics } from '@/lib/haptics';
-import { formatQuantity } from '@/lib/sponsorship-math';
+import { formatQuantity, formatMoney } from '@/lib/sponsorship-math';
 import { PledgeStatus, SponsorshipItemStatus } from '@/types/sponsorship';
 
 interface ItemDetail {
@@ -353,16 +353,16 @@ export default function SponsorshipItemDetailScreen() {
 
           <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginBottom: Spacing.xs }}>
             <Text style={[Typography.meta, { color: Colors.textSecondary }]}>
-              £{progress.amount_pledged.toFixed(2)} of £{item.total_cost.toFixed(2)} raised
+              {formatMoney(progress.amount_pledged)} of {formatMoney(item.total_cost)} raised
             </Text>
             <Text style={[Typography.meta, { color: Colors.textSecondary }]}>
               {progress.amount_remaining > 0
-                ? `£${progress.amount_remaining.toFixed(2)} left (about ${formatQuantity(progress.quantity_remaining)} ${item.unit_label})`
+                ? `${formatMoney(progress.amount_remaining)} left (about ${formatQuantity(progress.quantity_remaining)} ${item.unit_label})`
                 : 'Fully pledged'}
             </Text>
           </View>
           <Text style={[Typography.meta, { color: Colors.textTertiary }]}>
-            £{progress.amount_received.toFixed(2)} received so far
+            {formatMoney(progress.amount_received)} received so far
           </Text>
         </Card>
       </View>
@@ -418,7 +418,7 @@ export default function SponsorshipItemDetailScreen() {
                     {pledge.volunteer?.full_name || 'Volunteer'}
                   </Text>
                   <Text style={[Typography.meta, { color: Colors.textSecondary }]}>
-                    {formatQuantity(Number(pledge.quantity))} {item.unit_label} • £{Number(pledge.amount).toFixed(2)}
+                    {formatQuantity(Number(pledge.quantity))} {item.unit_label} • {formatMoney(Number(pledge.amount))}
                   </Text>
                 </View>
                 <View style={{ backgroundColor: pledgeStatusPair.bg, paddingHorizontal: Spacing.md, paddingVertical: Spacing.xs, borderRadius: BorderRadius.pill }}>

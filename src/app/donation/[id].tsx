@@ -14,7 +14,7 @@ import { BackButton, Button, Card } from '@/components/ui';
 import { withRoleGuard } from '@/components/auth/RoleGate';
 import { BorderRadius, Colors, Spacing, Typography } from '@/constants/design-tokens';
 import { labelForCategory } from '@/constants/sponsorship-categories';
-import { formatQuantity } from '@/lib/sponsorship-math';
+import { formatQuantity, formatMoney } from '@/lib/sponsorship-math';
 import { supabase } from '@/lib/supabase';
 import { requestTabRefresh } from '@/lib/tab-refresh';
 
@@ -185,8 +185,8 @@ function DonationItemScreen() {
         {/* Progress */}
         <Card padding="lg">
           <Text style={{ color: Colors.textPrimary, fontSize: 20, fontWeight: '700' }}>
-            {`£${raised.toFixed(2)} `}
-            <Text style={{ color: Colors.textSecondary, fontSize: 15, fontWeight: '400' }}>{`raised of £${total.toFixed(2)}`}</Text>
+            {`${formatMoney(raised)} `}
+            <Text style={{ color: Colors.textSecondary, fontSize: 15, fontWeight: '400' }}>{`raised of ${formatMoney(total)}`}</Text>
           </Text>
           <View
             style={{
@@ -208,7 +208,7 @@ function DonationItemScreen() {
           </View>
           <Text style={[Typography.body, { color: Colors.textSecondary }]}>
             {open
-              ? `£${left.toFixed(2)} still needed · about ${formatQuantity(covered)} of ${item.quantity_needed} ${item.unit_label} covered so far`
+              ? `${formatMoney(left)} still needed · about ${formatQuantity(covered)} of ${item.quantity_needed} ${item.unit_label} covered so far`
               : 'Fully sponsored. Thank you to everyone who helped! 🎉'}
           </Text>
         </Card>
@@ -229,7 +229,7 @@ function DonationItemScreen() {
 
         <Section title="HOW SPONSORING WORKS">
           <Text style={[Typography.body, { color: Colors.textSecondary, lineHeight: 20 }]}>
-            {`Choose an amount, then send it to ${item.charities?.name || 'the charity'} by bank transfer with your pledge reference. Each of the ${item.unit_label} costs about £${(total / item.quantity_needed).toFixed(2)}, and any amount from £1 helps.`}
+            {`Choose an amount, then send it to ${item.charities?.name || 'the charity'} by bank transfer with your pledge reference. Each of the ${item.unit_label} costs about ${formatMoney((total / item.quantity_needed))}, and any amount from £1 helps.`}
           </Text>
         </Section>
       </ScrollView>

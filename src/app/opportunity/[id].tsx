@@ -240,6 +240,8 @@ export default function OpportunityDetailScreen() {
       return date.toLocaleTimeString('en-GB', {
         hour: '2-digit',
         minute: '2-digit',
+        hour12: true,
+        timeZone: 'Europe/London',
       });
     } catch {
       return '';

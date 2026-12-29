@@ -10,7 +10,7 @@ import { useTabRefresh } from '@/lib/tab-refresh';
 import { AppHeader } from '@/components/AppHeader';
 import { useAutoRefresh } from '@/hooks/use-auto-refresh';
 import { supabase } from '@/lib/supabase';
-import { formatQuantity } from '@/lib/sponsorship-math';
+import { formatQuantity, formatMoney } from '@/lib/sponsorship-math';
 import { SponsorshipItemModal } from '@/components/SponsorshipItemModal';
 import {
   SPONSORSHIP_ITEM_STATUS_LABEL,
@@ -219,7 +219,7 @@ function SponsorsScreen() {
 
           <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
             <Text style={[Typography.meta, { color: Colors.textSecondary }]}>
-              £{item.amount_pledged.toFixed(2)} of £{item.total_cost.toFixed(2)} raised
+              {formatMoney(item.amount_pledged)} of {formatMoney(item.total_cost)} raised
             </Text>
             <Text style={[Typography.meta, { color: Colors.textSecondary }]}>
               {formatQuantity(item.quantity_remaining)} {item.unit_label} left
@@ -259,7 +259,7 @@ function SponsorsScreen() {
               Sponsorship
             </Text>
             <Text style={[Typography.body, { color: Colors.textSecondary, marginTop: 2 }]}>
-              What your kitchen needs this week
+              What your charity needs right now
             </Text>
           </View>
           <TouchableOpacity
@@ -315,7 +315,7 @@ function SponsorsScreen() {
               {s.label}
             </Text>
             <Text style={[Typography.statNumber, { color: Colors.textPrimary }]}>
-              £{s.value.toFixed(2)}
+              {formatMoney(s.value)}
             </Text>
           </View>
         ))}

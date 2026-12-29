@@ -8,7 +8,7 @@ import { Check, Copy } from 'lucide-react-native';
 import { Card, Button, SkeletonCard } from '@/components/ui';
 import { Spacing, Colors, BorderRadius, Typography, Layout } from '@/constants/design-tokens';
 import { labelForCategory } from '@/constants/sponsorship-categories';
-import { formatQuantity } from '@/lib/sponsorship-math';
+import { formatQuantity, formatMoney } from '@/lib/sponsorship-math';
 import { useAuth } from '@/context/auth-context';
 import { useTabRefresh } from '@/lib/tab-refresh';
 import { fetchHiddenCharityIds } from '@/lib/blocking';
@@ -382,7 +382,7 @@ function DonateScreen() {
             {item.title}
           </Text>
           <Text style={[Typography.body, { color: Colors.textSecondary, marginBottom: Spacing.md }]}>
-            {item.quantity_needed} {item.unit_label} · £{item.total_cost.toFixed(2)}
+            {item.quantity_needed} {item.unit_label} · {formatMoney(item.total_cost)}
           </Text>
 
           <View
@@ -405,7 +405,7 @@ function DonateScreen() {
           </View>
 
           <Text style={[Typography.meta, { color: Colors.textSecondary, marginBottom: Spacing.md }]}>
-            £{item.amount_pledged.toFixed(2)} raised · {formatQuantity(item.quantity_remaining)} {item.unit_label} still needed
+            {formatMoney(item.amount_pledged)} raised · {formatQuantity(item.quantity_remaining)} {item.unit_label} still needed
           </Text>
 
           {!isFullyPledged && (
@@ -445,7 +445,7 @@ function DonateScreen() {
             {pledge.item?.title || 'Sponsorship item'}
           </Text>
           <Text style={[Typography.meta, { color: Colors.textSecondary, marginBottom: Spacing.md }]}>
-            {pledge.charity_name} · {formatQuantity(pledge.quantity)} {pledge.item?.unit_label} · £{Number(pledge.amount).toFixed(2)}
+            {pledge.charity_name} · {formatQuantity(pledge.quantity)} {pledge.item?.unit_label} · {formatMoney(Number(pledge.amount))}
           </Text>
 
           {isTerminalBad ? (

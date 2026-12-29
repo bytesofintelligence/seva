@@ -20,7 +20,7 @@ import { Spacing, Colors, BorderRadius, Typography } from '@/constants/design-to
 import { supabase } from '@/lib/supabase';
 import { haptics } from '@/lib/haptics';
 import { useAuth } from '@/context/auth-context';
-import { computePledgeAmount, formatQuantity, minimumPledge } from '@/lib/sponsorship-math';
+import { computePledgeAmount, formatQuantity, minimumPledge, formatMoney } from '@/lib/sponsorship-math';
 import { isValidPhone } from '@/lib/phone';
 
 export interface PledgeableItem {
@@ -183,7 +183,7 @@ export function PledgeModal({ visible, item, onClose, onSuccess }: PledgeModalPr
       return;
     }
     if (amount < minPledge - 1e-9) {
-      setError(`The smallest pledge is £${minPledge.toFixed(2)}`);
+      setError(`The smallest pledge is ${formatMoney(minPledge)}`);
       return;
     }
     setError(null);
@@ -388,16 +388,16 @@ export function PledgeModal({ visible, item, onClose, onSuccess }: PledgeModalPr
               >
                 <Text style={[Typography.cardTitle, { color: Colors.textPrimary }]}>{item.title}</Text>
                 <Text style={[Typography.meta, { color: Colors.textSecondary, marginTop: 2 }]}>
-                  {`${item.charity_name} • £${left.toFixed(2)} still needed (about ${formatQuantity(item.quantity_remaining)} ${item.unit_label})`}
+                  {`${item.charity_name} • ${formatMoney(left)} still needed (about ${formatQuantity(item.quantity_remaining)} ${item.unit_label})`}
                 </Text>
               </View>
 
               <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.sm }}>
                 {(
                   [
-                    { key: 'quarter', label: `25% · £${shareOfLeft(0.25).toFixed(2)}` },
-                    { key: 'half', label: `50% · £${shareOfLeft(0.5).toFixed(2)}` },
-                    { key: 'remaining', label: `All of it · £${left.toFixed(2)}` },
+                    { key: 'quarter', label: `25% · ${formatMoney(shareOfLeft(0.25))}` },
+                    { key: 'half', label: `50% · ${formatMoney(shareOfLeft(0.5))}` },
+                    { key: 'remaining', label: `All of it · ${formatMoney(left)}` },
                     { key: 'custom', label: 'Custom' },
                   ] as { key: QuantityChoice; label: string }[]
                 ).map((opt) => {
@@ -426,7 +426,7 @@ export function PledgeModal({ visible, item, onClose, onSuccess }: PledgeModalPr
                 })}
               </View>
               <Text style={[Typography.meta, { color: Colors.textSecondary, marginTop: -Spacing.sm }]}>
-                {`25% and 50% are of what's still needed (£${left.toFixed(2)}). Or choose Custom for any amount from £${minPledge.toFixed(2)}.`}
+                {`25% and 50% are of what's still needed (${formatMoney(left)}). Or choose Custom for any amount from ${formatMoney(minPledge)}.`}
               </Text>
 
               {quantityChoice === 'custom' && (
@@ -560,12 +560,12 @@ export function PledgeModal({ visible, item, onClose, onSuccess }: PledgeModalPr
                       </View>
                       <Text style={[Typography.meta, { color: Colors.textSecondary, textAlign: 'center' }]}>
                         {!moneyTyped
-                          ? `Any amount from £${minPledge.toFixed(2)} up to £${left.toFixed(2)}. Each of the ${item.unit_label} costs about £${costOfOne.toFixed(2)}.`
+                          ? `Any amount from ${formatMoney(minPledge)} up to ${formatMoney(left)}. Each of the ${item.unit_label} costs about ${formatMoney(costOfOne)}.`
                           : moneyValue < minPledge - 1e-9
-                            ? `The smallest pledge is £${minPledge.toFixed(2)}`
+                            ? `The smallest pledge is ${formatMoney(minPledge)}`
                             : moneyValue > left + 1e-9
-                              ? `Only £${left.toFixed(2)} is still needed, so your pledge will be £${left.toFixed(2)}`
-                              : `£${moneyAmount.toFixed(2)} covers about ${formatQuantity(quantity)} ${item.unit_label}`}
+                              ? `Only ${formatMoney(left)} is still needed, so your pledge will be ${formatMoney(left)}`
+                              : `${formatMoney(moneyAmount)} covers about ${formatQuantity(quantity)} ${item.unit_label}`}
                       </Text>
                     </View>
                   )}
@@ -581,7 +581,7 @@ export function PledgeModal({ visible, item, onClose, onSuccess }: PledgeModalPr
                 }}
               >
                 <Text style={[Typography.body, { color: Colors.primary, fontWeight: '500' }]}>
-                  {`About ${formatQuantity(quantity)} ${item.unit_label} • £${amount.toFixed(2)}`}
+                  {`About ${formatQuantity(quantity)} ${item.unit_label} • ${formatMoney(amount)}`}
                 </Text>
               </View>
 
@@ -752,7 +752,7 @@ export function PledgeModal({ visible, item, onClose, onSuccess }: PledgeModalPr
                 }}
               >
                 <Text style={[Typography.cardTitle, { color: Colors.textPrimary, marginBottom: Spacing.md }]}>
-                  £{pledge.amount.toFixed(2)}
+                  {formatMoney(pledge.amount)}
                 </Text>
 
                 {[
@@ -807,11 +807,11 @@ export function PledgeModal({ visible, item, onClose, onSuccess }: PledgeModalPr
             >
               <Text style={{ color: Colors.category.amber.text }}>
                 {remainingWarning > 0
-                  ? `Someone just pledged too, so only £${remainingWarning.toFixed(2)} is still needed. Pledge that instead?`
+                  ? `Someone just pledged too, so only ${formatMoney(remainingWarning)} is still needed. Pledge that instead?`
                   : 'Someone just covered the rest of this. Thank you for wanting to help!'}
               </Text>
               {remainingWarning > 0 && (
-                <Button label={`Pledge £${remainingWarning.toFixed(2)}`} onPress={adjustToAvailable} variant="primary" size="sm" />
+                <Button label={`Pledge ${formatMoney(remainingWarning)}`} onPress={adjustToAvailable} variant="primary" size="sm" />
               )}
             </View>
           )}

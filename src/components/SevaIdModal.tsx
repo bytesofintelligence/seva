@@ -121,7 +121,8 @@ export function SevaIdModal({
       animationType="fade"
       onRequestClose={onClose}
     >
-      <View style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.5)' }}>
+      {/* Dark enough that the page behind recedes completely. */}
+      <View style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.8)' }}>
         <View
           style={{
             flex: 1,
@@ -367,22 +368,21 @@ export function SevaIdModal({
                 >
                   Valid throughout SEVA network
                 </Text>
+                <Text
+                  style={{
+                    ...Typography.meta,
+                    color: Colors.primary,
+                    fontWeight: '600',
+                    marginTop: Spacing.sm,
+                    textAlign: 'center',
+                  }}
+                >
+                  Show this card when you arrive
+                </Text>
               </View>
             </View>
           </View>
 
-          {/* Instructions */}
-          <View style={{ marginTop: Spacing.xl, alignItems: 'center' }}>
-            <Text
-              style={{
-                ...Typography.body,
-                color: Colors.cardBg,
-                textAlign: 'center',
-              }}
-            >
-              Show this card to verify your volunteer status
-            </Text>
-          </View>
         </View>
       </View>
     </Modal>

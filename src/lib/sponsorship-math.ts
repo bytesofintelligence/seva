@@ -38,3 +38,9 @@ export function formatQuantity(n: number): string {
 export function minimumPledge(amountRemaining: number): number {
   return Math.min(1, Math.max(0, amountRemaining));
 }
+
+/** "£1,660.00": pounds with a thousands comma and two decimal places. */
+export function formatMoney(amount: number | string | null | undefined): string {
+  const n = Number(amount ?? 0);
+  return `£${(isFinite(n) ? n : 0).toLocaleString('en-GB', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+}

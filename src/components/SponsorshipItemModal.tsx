@@ -17,7 +17,7 @@ import { Spacing, Colors, BorderRadius, Typography } from '@/constants/design-to
 import { SPONSORSHIP_CATEGORIES } from '@/constants/sponsorship-categories';
 import { supabase } from '@/lib/supabase';
 import { haptics } from '@/lib/haptics';
-import { computePledgeAmount } from '@/lib/sponsorship-math';
+import { computePledgeAmount, formatMoney } from '@/lib/sponsorship-math';
 import { PhotosEditor } from '@/components/OpportunityPhotos';
 
 interface SponsorshipItem {
@@ -144,7 +144,7 @@ export function SponsorshipItemModal({
     const exampleQty = Math.min(quantityNum, Math.max(1, Math.round(quantityNum * 0.4)));
     const exampleCost = computePledgeAmount(exampleQty, costNum, quantityNum);
     const unit = unitLabel.trim() || 'items';
-    return `Sponsoring ${exampleQty} of ${quantityNum} ${unit} would cost £${exampleCost.toFixed(2)}`;
+    return `Sponsoring ${exampleQty} of ${quantityNum} ${unit} would cost ${formatMoney(exampleCost)}`;
   })();
 
   const handleSubmit = async () => {
