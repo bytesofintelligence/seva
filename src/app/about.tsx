@@ -3,6 +3,7 @@
 
 import { Linking, ScrollView, Text, TouchableOpacity, View } from 'react-native';
 import Constants from 'expo-constants';
+import { useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { BackButton, Card } from '@/components/ui';
@@ -12,6 +13,7 @@ import { PRIVACY_POLICY_URL, SUPPORT_EMAIL, TERMS_URL } from '@/constants/suppor
 
 export default function AboutScreen() {
   const version = Constants.expoConfig?.version;
+  const router = useRouter();
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: Colors.pageBg }}>
@@ -30,6 +32,17 @@ export default function AboutScreen() {
             {'Seva means selfless service. SEVA connects volunteers with local charities, so it’s easy to find ways to help, sign up for sessions, and sponsor what a charity needs, all in one place.'}
           </Text>
         </Card>
+
+        <TouchableOpacity onPress={() => router.push('/volunteer-guide')} accessibilityRole="button">
+          <Card padding="lg" style={{ marginTop: Spacing.md }}>
+            <Text style={[Typography.cardTitle, { color: Colors.textPrimary, marginBottom: Spacing.xs }]}>
+              {'New to volunteering? 🙋'}
+            </Text>
+            <Text style={[Typography.body, { color: Colors.primary, fontWeight: '600' }]}>
+              {'How to use SEVA →'}
+            </Text>
+          </Card>
+        </TouchableOpacity>
 
         <Card padding="lg" style={{ marginTop: Spacing.md }}>
           <Text style={[Typography.cardTitle, { color: Colors.textPrimary, marginBottom: Spacing.sm }]}>

@@ -30,6 +30,8 @@ interface CharityProfile {
   key_services: string | null;
   volunteer_requirements: string | null;
   instagram_handle: string | null;
+  charity_reg_status?: string | null;
+  charity_number?: string | null;
   twitter_handle: string | null;
   facebook_url: string | null;
 }
@@ -145,6 +147,11 @@ export default function CharityProfileScreen() {
           <View style={{ alignItems: 'center', marginBottom: Spacing.lg }}>
             <VerifiedBadge />
           </View>
+        )}
+        {charity.charity_reg_status === 'uk-registered' && !!charity.charity_number && (
+          <ThemedText style={{ color: Colors.textSecondary, textAlign: 'center', marginTop: -Spacing.sm, marginBottom: Spacing.lg }}>
+            {`Registered charity no. ${charity.charity_number}`}
+          </ThemedText>
         )}
 
         {/* Description */}

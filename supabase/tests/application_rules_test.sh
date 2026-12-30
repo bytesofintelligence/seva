@@ -456,5 +456,12 @@ as $V2 authenticated "select id from profiles where id='$V3';"                  
 as $V2 authenticated "select a.id from applications a where a.volunteer_id='$V3';"   ZERO  "volunteer reads another volunteer's sign-ups"
 
 echo
+echo "== AE. 044: Gift Aid shows in the pledge reference =="
+as $V44 authenticated "insert into pledges (item_id, volunteer_id, quantity, amount) values ('$ITEMB','$V44',1,1.00) returning id;" ALLOW "volunteer pledges without Gift Aid"
+is "select reference ~ '^NGA-[2-9A-HJ-NP-Z]{4}$' from pledges where item_id='$ITEMB' and volunteer_id='$V44' and not gift_aid;" t "...reference starts NGA-"
+as $V44 authenticated "insert into pledges (item_id, volunteer_id, quantity, amount, gift_aid, gift_aid_full_name, gift_aid_address, gift_aid_postcode) values ('$ITEMB','$V44',1,1.00,true,'Val Test','1 Test Road','HA1 1AA') returning id;" ALLOW "volunteer pledges with Gift Aid"
+is "select reference ~ '^YGA-[2-9A-HJ-NP-Z]{4}$' from pledges where item_id='$ITEMB' and volunteer_id='$V44' and gift_aid;" t "...reference starts YGA-"
+
+echo
 echo "$pass passed, $fail failed"
 [ $fail -eq 0 ]

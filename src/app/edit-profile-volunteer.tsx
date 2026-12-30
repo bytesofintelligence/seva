@@ -382,6 +382,14 @@ export default function EditProfileVolunteerScreen() {
           size="lg"
         />
 
+        {/* Friendly walkthrough of the app */}
+        <Button
+          label="How to use SEVA"
+          onPress={() => router.push('/volunteer-guide')}
+          variant="ghost"
+          size="lg"
+        />
+
         {/* Charities they've hidden, with "Show again" (043) */}
         <HiddenCharitiesList />
 
