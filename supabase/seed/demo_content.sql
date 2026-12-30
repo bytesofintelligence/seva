@@ -359,15 +359,6 @@ This one involves real heavy lifting (crates and boxes), so it suits people who 
 
   SELECT MIN(occurrence_date) INTO v_first_feed FROM public.opportunities WHERE series_id = v_feed;
 
-  -- People who signed up by phone or in person, so the next few weeks look
-  -- like real weeks (counts toward places filled).
-  UPDATE public.opportunities SET offline_signups = 24 WHERE series_id = v_feed     AND occurrence_date = v_first_feed;
-  UPDATE public.opportunities SET offline_signups = 15 WHERE series_id = v_feed     AND occurrence_date = v_first_feed + 7;
-  UPDATE public.opportunities SET offline_signups = 6  WHERE series_id = v_feed     AND occurrence_date = v_first_feed + 14;
-  UPDATE public.opportunities SET offline_signups = 1  WHERE series_id = v_van      AND occurrence_date = v_first_feed;
-  UPDATE public.opportunities SET offline_signups = 9  WHERE series_id = v_sandwich AND occurrence_date = v_first_feed;
-  UPDATE public.opportunities SET offline_signups = 2  WHERE series_id = v_sortpack AND occurrence_date = v_first_feed - 1;
-
   -- ==========================================================================
   -- ONE-OFF SESSIONS
   -- ==========================================================================
