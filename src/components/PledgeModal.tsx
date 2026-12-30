@@ -12,6 +12,7 @@ import {
   Alert,
   TextInput,
 } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as Clipboard from 'expo-clipboard';
 import { Copy, Check, Minus, Plus } from 'lucide-react-native';
 
@@ -53,6 +54,8 @@ function clamp(n: number, min: number, max: number): number {
 }
 
 export function PledgeModal({ visible, item, onClose, onSuccess }: PledgeModalProps) {
+  // Keeps the header and buttons clear of the notch and home bar.
+  const insets = useSafeAreaInsets();
   const { session } = useAuth();
   const [step, setStep] = useState<1 | 2 | 3>(1);
   const [quantityChoice, setQuantityChoice] = useState<QuantityChoice>('quarter');
@@ -352,10 +355,12 @@ export function PledgeModal({ visible, item, onClose, onSuccess }: PledgeModalPr
         behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
         style={{ flex: 1, backgroundColor: Colors.cardBg }}
       >
+        {/* Header: clear of the iPhone's notch / Dynamic Island */}
         <View
           style={{
             paddingHorizontal: Spacing.lg,
-            paddingVertical: Spacing.lg,
+            paddingTop: insets.top + Spacing.md,
+            paddingBottom: Spacing.lg,
             flexDirection: 'row',
             alignItems: 'center',
             justifyContent: 'space-between',
@@ -821,7 +826,8 @@ export function PledgeModal({ visible, item, onClose, onSuccess }: PledgeModalPr
           <View
             style={{
               paddingHorizontal: Spacing.lg,
-              paddingVertical: Spacing.lg,
+              paddingTop: Spacing.lg,
+              paddingBottom: insets.bottom + Spacing.lg,
               gap: Spacing.md,
               borderTopWidth: 1,
               borderTopColor: Colors.border,

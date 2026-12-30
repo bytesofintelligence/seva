@@ -23,7 +23,10 @@ export function RequirementIcon({ requirement, size = 16 }: { requirement: Requi
   const { Icon } = requirement;
   if (Icon) return <Icon size={size} color={ICON_COLOR} strokeWidth={1.75} />;
   return (
-    <Text style={{ fontSize: size * 0.75, fontWeight: '700', color: ICON_COLOR, lineHeight: size }}>
+    <Text
+      numberOfLines={1}
+      allowFontScaling={false}
+      style={{ fontSize: size * 0.75, fontWeight: '700', color: ICON_COLOR, lineHeight: size }}>
       {requirement.key === 'age_18' ? '18+' : requirement.label}
     </Text>
   );
@@ -92,7 +95,7 @@ export function WhatToKnow({
       <View style={{ gap: Spacing.md }}>
         {reqs.map((r) => (
           <View key={r.key} style={{ flexDirection: 'row', alignItems: 'center', gap: Spacing.md }}>
-            <View style={{ width: 24, alignItems: 'center' }}>
+            <View style={{ width: 28, alignItems: 'center' }}>
               <RequirementIcon requirement={r} size={18} />
             </View>
             <Text style={[Typography.body, { color: Colors.textPrimary, flex: 1 }]}>{r.sentence}</Text>
@@ -448,7 +451,7 @@ export function SkillsSection({
       <View style={{ gap: Spacing.md }}>
         {presets.map((s) => (
           <View key={s.key} style={{ flexDirection: 'row', alignItems: 'center', gap: Spacing.md }}>
-            <View style={{ width: 24, alignItems: 'center' }}>
+            <View style={{ width: 28, alignItems: 'center' }}>
               <SkillIcon skillKey={s.key} size={18} />
             </View>
             <Text style={[Typography.body, { color: Colors.textPrimary, flex: 1 }]}>{s.label}</Text>

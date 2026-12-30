@@ -33,6 +33,18 @@ export function ThemedText({ style, type = 'default', themeColor, ...rest }: The
     }
   })();
 
+  // A screen that sets its own fontSize but not a lineHeight kept the
+  // type's line height (e.g. 24 for 'default'), so big text was clipped
+  // top and bottom on iPhone ("Welcome to SEVA", the 🌱, the group size).
+  // Give it a line height that fits its size instead.
+  // Only where the text is too big for its line, so other spacing is unchanged.
+  const flat = StyleSheet.flatten(style) as { fontSize?: number; lineHeight?: number } | undefined;
+  const typeLineHeight = (styles as Record<string, { lineHeight?: number }>)[type]?.lineHeight;
+  const fitLineHeight =
+    flat?.fontSize && !flat.lineHeight && typeLineHeight && flat.fontSize * 1.2 > typeLineHeight
+      ? { lineHeight: Math.ceil(flat.fontSize * 1.3) }
+      : null;
+
   return (
     <Text
       style={[
@@ -49,6 +61,7 @@ export function ThemedText({ style, type = 'default', themeColor, ...rest }: The
         type === 'linkPrimary' && styles.linkPrimary,
         type === 'code' && styles.code,
         style,
+        fitLineHeight,
       ]}
       {...rest}
     />

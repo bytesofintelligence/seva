@@ -9,6 +9,7 @@ import {
   ActivityIndicator,
   ScrollView,
 } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ThemedText } from '@/components/themed-text';
 import { Button, CloseButton } from '@/components/ui';
 import { Spacing, Colors, BorderRadius, Typography } from '@/constants/design-tokens';
@@ -66,6 +67,8 @@ export function ApplicationModal({
   onClose,
   onSuccess,
 }: ApplicationModalProps) {
+  // Keeps the header and buttons clear of the notch and home bar.
+  const insets = useSafeAreaInsets();
   const { session } = useAuth();
   const [additionalInfo, setAdditionalInfo] = useState('');
   const [partySize, setPartySize] = useState(1);
@@ -382,11 +385,12 @@ export function ApplicationModal({
         behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
         style={{ flex: 1, backgroundColor: Colors.cardBg }}
       >
-        {/* Header */}
+        {/* Header: clear of the iPhone's notch / Dynamic Island */}
         <View
           style={{
             paddingHorizontal: Spacing.lg,
-            paddingVertical: Spacing.lg,
+            paddingTop: insets.top + Spacing.md,
+            paddingBottom: Spacing.lg,
             flexDirection: 'row',
             alignItems: 'center',
             justifyContent: 'space-between',
@@ -814,7 +818,8 @@ export function ApplicationModal({
           <View
             style={{
               paddingHorizontal: Spacing.lg,
-              paddingVertical: Spacing.lg,
+              paddingTop: Spacing.lg,
+              paddingBottom: insets.bottom + Spacing.lg,
               borderTopWidth: 1,
               borderTopColor: Colors.surfaceMuted,
             }}
@@ -827,7 +832,8 @@ export function ApplicationModal({
           <View
             style={{
               paddingHorizontal: Spacing.lg,
-              paddingVertical: Spacing.lg,
+              paddingTop: Spacing.lg,
+              paddingBottom: insets.bottom + Spacing.lg,
               gap: Spacing.md,
               borderTopWidth: 1,
               borderTopColor: Colors.surfaceMuted,
@@ -853,7 +859,8 @@ export function ApplicationModal({
           <View
             style={{
               paddingHorizontal: Spacing.lg,
-              paddingVertical: Spacing.lg,
+              paddingTop: Spacing.lg,
+              paddingBottom: insets.bottom + Spacing.lg,
               gap: Spacing.md,
               borderTopWidth: 1,
               borderTopColor: Colors.surfaceMuted,
@@ -881,7 +888,8 @@ export function ApplicationModal({
           <View
             style={{
               paddingHorizontal: Spacing.lg,
-              paddingVertical: Spacing.lg,
+              paddingTop: Spacing.lg,
+              paddingBottom: insets.bottom + Spacing.lg,
               gap: Spacing.md,
               borderTopWidth: 1,
               borderTopColor: Colors.surfaceMuted,

@@ -10,6 +10,7 @@ import {
   ActivityIndicator,
   ScrollView,
 } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import DateTimePicker from '@react-native-community/datetimepicker';
 
 import { Button, Input, CloseButton } from '@/components/ui';
@@ -77,6 +78,8 @@ export function SponsorshipItemModal({
   onClose,
   onSuccess,
 }: SponsorshipItemModalProps) {
+  // Keeps the header and buttons clear of the notch and home bar.
+  const insets = useSafeAreaInsets();
   const isEditing = Boolean(item);
 
   const [title, setTitle] = useState('');
@@ -212,11 +215,12 @@ export function SponsorshipItemModal({
         behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
         style={{ flex: 1, backgroundColor: Colors.cardBg }}
       >
-        {/* Header */}
+        {/* Header: clear of the iPhone's notch / Dynamic Island */}
         <View
           style={{
             paddingHorizontal: Spacing.lg,
-            paddingVertical: Spacing.lg,
+            paddingTop: insets.top + Spacing.md,
+            paddingBottom: Spacing.lg,
             flexDirection: 'row',
             alignItems: 'center',
             justifyContent: 'space-between',
@@ -420,7 +424,8 @@ export function SponsorshipItemModal({
           <View
             style={{
               paddingHorizontal: Spacing.lg,
-              paddingVertical: Spacing.lg,
+              paddingTop: Spacing.lg,
+              paddingBottom: insets.bottom + Spacing.lg,
               gap: Spacing.md,
               borderTopWidth: 1,
               borderTopColor: Colors.border,
