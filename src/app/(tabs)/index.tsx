@@ -1,12 +1,13 @@
 import { useFocusEffect, useRouter } from "expo-router";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { FlatList, ScrollView, TouchableOpacity, View, Text } from "react-native";
-import { Clock, MapPin, Repeat2, SlidersHorizontal, X } from "lucide-react-native";
+import { CalendarDays, MapPin, Repeat2, SlidersHorizontal, X } from "lucide-react-native";
 
 import { AvatarDisplay } from "@/components/AvatarDisplay";
 import { Button, Card, Input, Screen, Tag } from "@/components/ui";
 import { DateSelectionSheet } from "@/components/DateSelectionSheet";
 import { RequirementIconsRow } from "@/components/Requirements";
+import { SignupRing } from "@/components/SignupRing";
 import { DeliveryMode, DeliverySummary, isDeliveryType } from "@/components/DeliveryDetails";
 import { Colors, Spacing, Typography, BorderRadius, Layout } from "@/constants/design-tokens";
 import { useAuth } from "@/context/auth-context";
@@ -365,6 +366,7 @@ function HomeScreen() {
       hour: "2-digit",
       minute: "2-digit",
       hour12: true,
+      timeZone: "Europe/London",
     });
     return { date: dateStr, time: timeStr };
   };
@@ -385,7 +387,11 @@ function HomeScreen() {
     }
   };
 
-  const renderOpportunityCard = ({ item }: { item: Opportunity }) => {
+  // The small "ascending date order" note sits above the first card that
+  // isn't pinned (so straight after the pinned one, when there is one).
+  const firstUnpinnedIndex = visibleOpportunities.findIndex((opp) => !opp.featured);
+
+  const renderOpportunityCard = ({ item, index }: { item: Opportunity; index: number }) => {
     const volunteersCount =
       item.opportunity_volunteer_counts?.volunteers_count || 0;
     // Spots left (or "More needed" / "All welcome"); never the target itself.
@@ -398,9 +404,75 @@ function HomeScreen() {
     const { date, time } = formatDateTime(item.starts_at);
     const recurrenceType = item.series_id ? seriesRecurrence.get(item.series_id) : undefined;
 
+    const isPinned = item.featured;
+
+    // When it is, made easy to spot: a teal pill with a calendar icon.
+    const whenLabel = item.starts_at
+      ? item.series_id
+        ? `Next: ${formatNextOccurrenceLabel(item.starts_at)} at ${time}`
+        : `${date} at ${time}`
+      : null;
+
+    const details = (
+      <>
+        {whenLabel && (
+          <View
+            style={{
+              flexDirection: "row",
+              alignSelf: "flex-start",
+              alignItems: "center",
+              gap: Spacing.xs,
+              backgroundColor: Colors.category.teal.bg,
+              paddingHorizontal: Spacing.sm,
+              paddingVertical: 5,
+              borderRadius: BorderRadius.pill,
+              marginBottom: Spacing.md,
+            }}
+          >
+            <CalendarDays size={14} color={Colors.category.teal.text} strokeWidth={2} />
+            <Text style={[Typography.meta, { color: Colors.category.teal.text, fontWeight: "600" }]}>
+              {whenLabel}
+            </Text>
+          </View>
+        )}
+
+        {/* Delivery: route or area, one line */}
+        {isDeliveryType(item.type) && (
+          <View style={{ marginBottom: Spacing.md, marginTop: -Spacing.xs }}>
+            <DeliverySummary info={item} area={item.location} />
+          </View>
+        )}
+
+        {/* What it needs: up to 3 icons, "+N" for the rest */}
+        {((item.requirements?.length ?? 0) > 0 || (item.custom_tags?.length ?? 0) > 0) && (
+          <View style={{ marginBottom: Spacing.md }}>
+            <RequirementIconsRow requirements={item.requirements} customTags={item.custom_tags} />
+          </View>
+        )}
+      </>
+    );
+
     return (
+      <View>
+        {index === firstUnpinnedIndex && (
+          <Text
+            style={{
+              fontSize: 11,
+              lineHeight: 14,
+              color: Colors.textTertiary,
+              marginBottom: Spacing.sm,
+              marginTop: index > 0 ? Spacing.xs : 0,
+              paddingHorizontal: Spacing.xs,
+            }}
+          >
+            Ascending date order
+          </Text>
+        )}
       <TouchableOpacity onPress={() => handleCardPress(item)}>
-        <Card padding="md">
+        <Card
+          padding="md"
+          style={isPinned ? { borderWidth: 2, borderColor: Colors.accent } : undefined}
+        >
           <View style={{ flexDirection: "row", alignItems: "flex-start", gap: Spacing.md }}>
             <View style={{ flex: 1 }}>
               {/* Category tag + repeating badge */}
@@ -443,34 +515,19 @@ function HomeScreen() {
               <Text style={[Typography.body, { color: Colors.textSecondary, marginBottom: Spacing.md }]}>
                 {item.charities?.name || "Unknown Charity"}
               </Text>
+
+              {/* Pinned: details sit beside the logo and ring */}
+              {isPinned && details}
             </View>
-            <CharityLogo charity={item.charities} />
+
+            {/* Logo; on the pinned card, how many are coming next time */}
+            <View style={{ alignItems: "center", gap: Spacing.md }}>
+              <CharityLogo charity={item.charities} />
+              {isPinned && <SignupRing count={volunteersCount} target={item.target_volunteers} />}
+            </View>
           </View>
 
-          {/* Date and Time (series cards show "Next: <date>" since this
-              row represents the next upcoming occurrence, not a one-off) */}
-          {item.starts_at && (
-            <View style={{ flexDirection: "row", gap: Spacing.sm, alignItems: "center", marginBottom: Spacing.md }}>
-              <Clock size={14} color={Colors.textTertiary} strokeWidth={1.5} />
-              <Text style={[Typography.meta, { color: Colors.textSecondary }]}>
-                {item.series_id ? `Next: ${formatNextOccurrenceLabel(item.starts_at)}` : `${date} at ${time}`}
-              </Text>
-            </View>
-          )}
-
-          {/* Delivery: route or area, one line */}
-          {isDeliveryType(item.type) && (
-            <View style={{ marginBottom: Spacing.md, marginTop: -Spacing.xs }}>
-              <DeliverySummary info={item} area={item.location} />
-            </View>
-          )}
-
-          {/* What it needs: up to 3 icons, "+N" for the rest */}
-          {((item.requirements?.length ?? 0) > 0 || (item.custom_tags?.length ?? 0) > 0) && (
-            <View style={{ marginBottom: Spacing.md }}>
-              <RequirementIconsRow requirements={item.requirements} customTags={item.custom_tags} />
-            </View>
-          )}
+          {!isPinned && details}
 
           {/* Divider */}
           <View style={{ height: 1, backgroundColor: Colors.border, marginBottom: Spacing.md }} />
@@ -501,6 +558,7 @@ function HomeScreen() {
           </View>
         </Card>
       </TouchableOpacity>
+      </View>
     );
   };
 

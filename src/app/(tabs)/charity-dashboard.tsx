@@ -72,11 +72,12 @@ interface SeriesSummary {
   template_time: string;
   template_duration_minutes: number;
   upcomingCount: number;
-  nextOccurrence: {
-    starts_at: string | null;
-    target_volunteers: number | null;
-    volunteers_count: number;
-  } | null;
+  /** The next upcoming date, with everything its card shows. */
+  nextOccurrence: (Opportunity & {
+    featured?: boolean | null;
+    _signedUp: number;
+    _pendingReview: number;
+  }) | null;
 }
 
 const formatTimeRange = (templateTime: string, durationMinutes: number) => {
@@ -339,49 +340,46 @@ function CharityDashboardScreen() {
         .order('created_at', { ascending: false });
 
       if (seriesData && seriesData.length > 0) {
+        // Every upcoming date of every series in one query, then the next
+        // date's numbers in one more: not three queries per series.
         const nowIso = new Date().toISOString();
-        const seriesWithDetails = await Promise.all(
-          seriesData.map(async (s) => {
-            const { count: upcomingCount } = await supabase
-              .from('opportunities')
-              .select('id', { count: 'exact', head: true })
-              .eq('series_id', s.id)
-              .eq('status', 'active')
-              .gt('starts_at', nowIso);
+        const { data: upcomingRows } = await supabase
+          .from('opportunities')
+          .select('id, title, status, type, location, created_at, starts_at, occurrence_date, series_id, featured, requirements, custom_tags, delivery_mode, pickup_location, dropoff_location, duration_minutes, signups_paused, target_volunteers, max_volunteers, allow_overflow')
+          .in('series_id', seriesData.map((s) => s.id))
+          .eq('status', 'active')
+          .gt('starts_at', nowIso)
+          .order('starts_at', { ascending: true });
 
-            const { data: nextOccData } = await supabase
-              .from('opportunities')
-              .select('id, starts_at, target_volunteers')
-              .eq('series_id', s.id)
-              .eq('status', 'active')
-              .gt('starts_at', nowIso)
-              .order('starts_at', { ascending: true })
-              .limit(1)
-              .single();
+        const countBySeries = new Map<string, number>();
+        const nextBySeries = new Map<string, NonNullable<typeof upcomingRows>[number]>();
+        for (const row of upcomingRows ?? []) {
+          if (!row.series_id) continue;
+          countBySeries.set(row.series_id, (countBySeries.get(row.series_id) ?? 0) + 1);
+          if (!nextBySeries.has(row.series_id)) nextBySeries.set(row.series_id, row);
+        }
 
-            let nextVolunteersCount = 0;
-            if (nextOccData) {
-              const { data: countData } = await supabase
-                .from('opportunity_volunteer_counts')
-                .select('volunteers_count')
-                .eq('id', nextOccData.id)
-                .single();
-              nextVolunteersCount = countData?.volunteers_count || 0;
-            }
+        const nextIds = Array.from(nextBySeries.values()).map((o) => o.id);
+        const [{ data: nextCounts }, { data: nextPending }] = nextIds.length
+          ? await Promise.all([
+              supabase.from('opportunity_volunteer_counts').select('id, volunteers_count').in('id', nextIds),
+              supabase.from('applications').select('opportunity_id').in('opportunity_id', nextIds).eq('status', 'pending'),
+            ])
+          : [{ data: [] }, { data: [] }];
+        const signedUpById = new Map((nextCounts ?? []).map((c) => [c.id, Number(c.volunteers_count ?? 0)]));
+        const pendingById = new Map<string, number>();
+        (nextPending ?? []).forEach((r) => pendingById.set(r.opportunity_id, (pendingById.get(r.opportunity_id) ?? 0) + 1));
 
-            return {
-              ...s,
-              upcomingCount: upcomingCount || 0,
-              nextOccurrence: nextOccData
-                ? {
-                    starts_at: nextOccData.starts_at,
-                    target_volunteers: nextOccData.target_volunteers,
-                    volunteers_count: nextVolunteersCount,
-                  }
-                : null,
-            };
-          })
-        );
+        const seriesWithDetails: SeriesSummary[] = seriesData.map((s) => {
+          const next = nextBySeries.get(s.id);
+          return {
+            ...s,
+            upcomingCount: countBySeries.get(s.id) ?? 0,
+            nextOccurrence: next
+              ? { ...next, _signedUp: signedUpById.get(next.id) ?? 0, _pendingReview: pendingById.get(next.id) ?? 0 }
+              : null,
+          };
+        });
         setSeries(seriesWithDetails);
       } else {
         setSeries([]);
@@ -758,6 +756,173 @@ function CharityDashboardScreen() {
     );
   };
 
+  // A recurring series, drawn like a one-off card but for its next date:
+  // type and repeat tags, where, delivery route, What to Know icons, places
+  // filled and sign-ups to review. Tapping opens all its dates.
+  const renderSeriesCard = (s: SeriesSummary) => {
+    const next = s.nextOccurrence;
+    const recurrenceLabel =
+      s.recurrence_type === 'weekly' ? `Every ${DAY_NAMES[s.recurrence_day_of_week]}` : 'Every day';
+    const timeRange = formatTimeRange(s.template_time, s.template_duration_minutes);
+    const categoryColor = next?.type ? typeToCategory[next.type.toLowerCase()] || 'teal' : 'teal';
+
+    return (
+      <Card key={s.id} padding="md" style={{ marginBottom: Layout.cardGap }}>
+        <TouchableOpacity
+          onPress={() => router.push({ pathname: '/series/[id]', params: { id: s.id } })}
+          style={{ marginBottom: Spacing.md }}
+          accessibilityRole="button"
+          accessibilityLabel={`${s.title}, ${recurrenceLabel}. Open all dates`}
+        >
+          <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start' }}>
+            <View style={{ flex: 1, marginRight: Spacing.md }}>
+              <Text style={[Typography.cardTitle, { color: Colors.textPrimary, marginBottom: Spacing.sm }]}>
+                {s.title}
+              </Text>
+
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.xs, marginBottom: Spacing.sm }}>
+                {next?.featured && <Tag label="📌 Pinned" color="marigold" />}
+                {next?.type && <Tag label={formatTagLabel(next.type)} color={categoryColor} />}
+                <Tag label={`🔁 ${recurrenceLabel}`} color="teal" />
+              </View>
+
+              <Text style={[Typography.meta, { color: Colors.textSecondary, marginBottom: 2 }]}>
+                {next?.starts_at
+                  ? `🗓 Next: ${formatOccurrenceDateHeading(next.starts_at)} · ${timeRange}`
+                  : `🗓 ${timeRange} · no upcoming dates`}
+              </Text>
+
+              {!!next?.location && (
+                <Text style={[Typography.meta, { color: Colors.textSecondary }]}>📍 {next.location}</Text>
+              )}
+
+              {next && isDeliveryType(next.type) && (
+                <View style={{ marginTop: Spacing.xs }}>
+                  <DeliverySummary info={next} area={next.location} />
+                </View>
+              )}
+
+              {next && ((next.requirements?.length ?? 0) > 0 || (next.custom_tags?.length ?? 0) > 0) && (
+                <View style={{ marginTop: Spacing.sm }}>
+                  <RequirementIconsRow requirements={next.requirements} customTags={next.custom_tags} />
+                </View>
+              )}
+            </View>
+
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: Spacing.sm }}>
+              <View
+                style={{
+                  backgroundColor: next ? statusColorMap.active.bg : statusColorMap.past.bg,
+                  paddingHorizontal: Spacing.md,
+                  paddingVertical: Spacing.xs,
+                  borderRadius: BorderRadius.pill,
+                }}
+              >
+                <Text style={[Typography.badge, { color: next ? statusColorMap.active.text : statusColorMap.past.text }]}>
+                  {next ? 'Active' : 'Ended'}
+                </Text>
+              </View>
+
+              {next?.signups_paused && (
+                <View
+                  style={{
+                    backgroundColor: Colors.surfaceMuted,
+                    paddingHorizontal: Spacing.sm,
+                    paddingVertical: Spacing.xs,
+                    borderRadius: BorderRadius.pill,
+                  }}
+                  accessibilityLabel="Sign-ups paused for the next date"
+                >
+                  <Text style={[Typography.badge, { color: Colors.textSecondary }]}>⏸</Text>
+                </View>
+              )}
+
+              <TouchableOpacity
+                onPress={(e) => {
+                  e.stopPropagation();
+                  router.push({ pathname: '/edit-series/[id]', params: { id: s.id } });
+                }}
+                hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+                accessibilityLabel="Edit this series"
+              >
+                <Pencil size={18} color={Colors.primary} strokeWidth={1.75} />
+              </TouchableOpacity>
+
+              <TouchableOpacity
+                onPress={(e) => {
+                  e.stopPropagation();
+                  setSeriesActionSheetItem(s);
+                }}
+                hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+                accessibilityLabel="More options for this series"
+              >
+                <MoreHorizontal size={20} color={Colors.textSecondary} />
+              </TouchableOpacity>
+            </View>
+          </View>
+        </TouchableOpacity>
+
+        {/* The next date's numbers, and quick ways in */}
+        <View
+          style={{
+            paddingTop: Spacing.md,
+            borderTopWidth: 1,
+            borderTopColor: Colors.border,
+            flexDirection: 'row',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+            gap: Spacing.sm,
+          }}
+        >
+          <View style={{ flex: 1 }}>
+            {next ? (
+              <>
+                <Text style={[Typography.meta, { color: Colors.textPrimary, fontWeight: '600' }]} numberOfLines={2}>
+                  {coordinatorCapacityLine(
+                    {
+                      target_volunteers: next.target_volunteers ?? null,
+                      max_volunteers: next.max_volunteers ?? null,
+                      allow_overflow: next.allow_overflow,
+                      signups_paused: next.signups_paused,
+                    },
+                    next._signedUp
+                  )}
+                </Text>
+                {next._pendingReview > 0 && (
+                  <Text style={[Typography.meta, { color: Colors.category.amber.text, fontWeight: '600', marginTop: 2 }]}>
+                    {`${next._pendingReview} to review`}
+                  </Text>
+                )}
+                <Text style={[Typography.meta, { color: Colors.textSecondary, marginTop: 2 }]}>
+                  {`${s.upcomingCount} upcoming date${s.upcomingCount === 1 ? '' : 's'}`}
+                </Text>
+              </>
+            ) : (
+              <Text style={[Typography.meta, { color: Colors.textSecondary }]}>No upcoming dates</Text>
+            )}
+          </View>
+
+          <View style={{ flexDirection: 'row', gap: Spacing.sm }}>
+            {next && (
+              <Button
+                label="View"
+                onPress={() => router.push(`/opportunity/${next.id}/applications`)}
+                variant="ghost"
+                size="sm"
+              />
+            )}
+            <Button
+              label="All dates"
+              onPress={() => router.push({ pathname: '/series/[id]', params: { id: s.id } })}
+              variant="ghost"
+              size="sm"
+            />
+          </View>
+        </View>
+      </Card>
+    );
+  };
+
   const renderEmptyState = () => (
     <View
       style={{
@@ -947,73 +1112,7 @@ function CharityDashboardScreen() {
             <Text style={[Typography.meta, { color: Colors.textSecondary, marginBottom: Spacing.md }]}>
               RECURRING SERIES
             </Text>
-            {series.map((s) => {
-              const recurrenceLabel =
-                s.recurrence_type === 'weekly' ? `Every ${DAY_NAMES[s.recurrence_day_of_week]}` : 'Every day';
-              const timeRange = formatTimeRange(s.template_time, s.template_duration_minutes);
-              const nextDateLabel = s.nextOccurrence?.starts_at
-                ? formatOccurrenceDateHeading(s.nextOccurrence.starts_at)
-                : null;
-
-              return (
-                <TouchableOpacity
-                  key={s.id}
-                  onPress={() => router.push({ pathname: '/series/[id]', params: { id: s.id } })}
-                >
-                  <Card padding="md" style={{ marginBottom: Layout.cardGap }}>
-                    <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start' }}>
-                      <View style={{ flex: 1, marginRight: Spacing.md }}>
-                        <Text style={[Typography.cardTitle, { color: Colors.textPrimary, marginBottom: Spacing.sm }]}>
-                          {s.title}
-                        </Text>
-                        <Text style={[Typography.meta, { color: Colors.textSecondary, marginBottom: Spacing.xs }]}>
-                          {recurrenceLabel} · {timeRange}
-                        </Text>
-                        <Text style={[Typography.meta, { color: Colors.textSecondary }]}>
-                          {s.upcomingCount} upcoming date{s.upcomingCount === 1 ? '' : 's'}
-                        </Text>
-                      </View>
-                      <View style={{ flexDirection: 'row', alignItems: 'center', gap: Spacing.md }}>
-                        <TouchableOpacity
-                          onPress={(e) => {
-                            e.stopPropagation();
-                            router.push({ pathname: '/edit-series/[id]', params: { id: s.id } });
-                          }}
-                          hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-                          accessibilityLabel="Edit this series"
-                        >
-                          <Pencil size={18} color={Colors.primary} strokeWidth={1.75} />
-                        </TouchableOpacity>
-                        <TouchableOpacity
-                          onPress={(e) => {
-                            e.stopPropagation();
-                            setSeriesActionSheetItem(s);
-                          }}
-                          hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-                        >
-                          <MoreHorizontal size={20} color={Colors.textSecondary} />
-                        </TouchableOpacity>
-                      </View>
-                    </View>
-
-                    {s.nextOccurrence && (
-                      <View
-                        style={{
-                          marginTop: Spacing.md,
-                          paddingTop: Spacing.md,
-                          borderTopWidth: 1,
-                          borderTopColor: Colors.border,
-                        }}
-                      >
-                        <Text style={[Typography.meta, { color: Colors.textSecondary }]}>
-                          Next: {nextDateLabel} · {s.nextOccurrence.volunteers_count} / {s.nextOccurrence.target_volunteers || 0} signed up
-                        </Text>
-                      </View>
-                    )}
-                  </Card>
-                </TouchableOpacity>
-              );
-            })}
+            {series.map(renderSeriesCard)}
           </View>
         )}
 
