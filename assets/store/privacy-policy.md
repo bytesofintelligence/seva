@@ -4,7 +4,7 @@
 
 SEVA is an app that connects volunteers with charities. This policy explains what information SEVA collects, why, who can see it, and the choices you have.
 
-SEVA is run by [YOUR FULL NAME], an individual based in the United Kingdom, who is the data controller for the information described here. If you have any questions, or want to use any of your rights, email **seva.app108@gmail.com**.
+SEVA is run by Yash Shah, an individual based in the United Kingdom, who is the data controller for the information described here. If you have any questions, or want to use any of your rights, email **seva.app108@gmail.com**.
 
 ## 1. Information we collect
 
@@ -44,7 +44,7 @@ SEVA is run by [YOUR FULL NAME], an individual based in the United Kingdom, who 
 - Once a charity has your information, it may also keep its own records (for example of payments received or Gift Aid claims), under its own privacy policy.
 
 We use these service providers to run SEVA. They process data only on our instructions:
-- **Supabase**: our database, sign-in and photo storage (hosted in [REGION, e.g. London (eu-west-2)]).
+- **Supabase**: our database, sign-in and photo storage (hosted in eu-central-1).
 - **Google (Gmail)**: sends account emails such as verification and password resets.
 
 Where any provider processes data outside the UK, it is protected by safeguards approved under UK data protection law (such as the International Data Transfer Agreement or Standard Contractual Clauses).
