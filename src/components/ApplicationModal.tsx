@@ -11,7 +11,7 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ThemedText } from '@/components/themed-text';
-import { Button, CloseButton } from '@/components/ui';
+import { Button, CloseButton, PhoneInput } from '@/components/ui';
 import { Spacing, Colors, BorderRadius, Typography } from '@/constants/design-tokens';
 import { supabase } from '@/lib/supabase';
 import { haptics } from '@/lib/haptics';
@@ -607,23 +607,7 @@ export function ApplicationModal({
                   >
                     So the charity can reach you on the day. It will also be saved to your profile.
                   </ThemedText>
-                  <TextInput
-                    style={{
-                      borderWidth: 1,
-                      borderColor: Colors.border,
-                      borderRadius: BorderRadius.md,
-                      padding: Spacing.md,
-                      color: Colors.textPrimary,
-                      fontSize: 16,
-                    }}
-                    placeholder="e.g. 07700 900123"
-                    placeholderTextColor={Colors.textSecondary}
-                    value={phone}
-                    onChangeText={setPhone}
-                    keyboardType="phone-pad"
-                    autoComplete="tel"
-                    textContentType="telephoneNumber"
-                  />
+                  <PhoneInput value={phone} onChangeText={setPhone} />
                 </View>
               )}
 

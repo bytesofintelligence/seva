@@ -6,7 +6,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { AvatarUpload } from "@/components/AvatarUpload";
 import { SevaIdModal } from "@/components/SevaIdModal";
 import { ThemedText } from "@/components/themed-text";
-import { Button, Card, Input, Screen, BackButton } from "@/components/ui";
+import { Button, Card, Input, PhoneInput, Screen, BackButton } from "@/components/ui";
 import { BorderRadius, Colors, Spacing } from "@/constants/design-tokens";
 import { useAuth } from "@/context/auth-context";
 import { haptics } from "@/lib/haptics";
@@ -298,13 +298,7 @@ export default function EditProfileVolunteerScreen() {
           />
 
           {/* Phone */}
-          <Input
-            label="Phone number *"
-            placeholder="e.g. 07700 900123"
-            value={phone}
-            onChangeText={setPhone}
-            keyboardType="phone-pad"
-          />
+          <PhoneInput label="Phone number *" value={phone} onChangeText={setPhone} />
 
           {/* Bio */}
           <Input

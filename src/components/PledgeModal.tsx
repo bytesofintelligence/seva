@@ -16,7 +16,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as Clipboard from 'expo-clipboard';
 import { Copy, Check, Minus, Plus } from 'lucide-react-native';
 
-import { Button, Input, CloseButton } from '@/components/ui';
+import { Button, Input, CloseButton, PhoneInput } from '@/components/ui';
 import { Spacing, Colors, BorderRadius, Typography } from '@/constants/design-tokens';
 import { supabase } from '@/lib/supabase';
 import { haptics } from '@/lib/haptics';
@@ -521,14 +521,10 @@ export function PledgeModal({ visible, item, onClose, onSuccess }: PledgeModalPr
           {!loading && step === 2 && (
             <>
               {needsPhone && (
-                <Input
+                <PhoneInput
                   label="Your phone number *"
-                  placeholder="e.g. 07700 900123"
                   value={phone}
                   onChangeText={setPhone}
-                  keyboardType="phone-pad"
-                  autoComplete="tel"
-                  textContentType="telephoneNumber"
                   helperText="So the charity can reach you about your transfer. It will also be saved to your profile."
                 />
               )}

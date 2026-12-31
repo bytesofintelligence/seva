@@ -3,7 +3,7 @@ import { View, ScrollView, Alert } from 'react-native';
 import { useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { Screen, Button, Input, Card } from '@/components/ui';
+import { Screen, Button, Input, Card, PhoneInput } from '@/components/ui';
 import { AvatarUpload } from '@/components/AvatarUpload';
 import { ThemedText } from '@/components/themed-text';
 import { Spacing, Colors, BorderRadius } from '@/constants/design-tokens';
@@ -240,15 +240,7 @@ export default function OnboardingProfileVolunteerScreen() {
           />
 
           {/* Phone */}
-          <Input
-            label="Phone number *"
-            placeholder="e.g. 07700 900123"
-            value={phone}
-            onChangeText={setPhone}
-            keyboardType="phone-pad"
-            autoComplete="tel"
-            textContentType="telephoneNumber"
-          />
+          <PhoneInput label="Phone number *" value={phone} onChangeText={setPhone} />
 
           {/* Bio */}
           <Input

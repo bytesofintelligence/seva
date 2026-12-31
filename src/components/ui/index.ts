@@ -8,3 +8,4 @@ export { Skeleton, SkeletonCard } from './Skeleton';
 export { EmptyState } from './EmptyState';
 export { ProgressStep } from './ProgressStep';
 export { BackButton, CloseButton } from './NavButtons';
+export { PhoneInput } from './PhoneInput';

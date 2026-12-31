@@ -3,7 +3,7 @@ import { View, ScrollView, TouchableOpacity, Alert } from 'react-native';
 import { useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { Screen, Button, Input, Card, BackButton } from '@/components/ui';
+import { Screen, Button, Input, Card, BackButton, PhoneInput } from '@/components/ui';
 import { AvatarUpload } from '@/components/AvatarUpload';
 import { ThemedText } from '@/components/themed-text';
 import { Spacing, Colors, BorderRadius } from '@/constants/design-tokens';
@@ -478,13 +478,7 @@ function EditProfileCharityScreen() {
           />
 
           {/* Contact Phone */}
-          <Input
-            label="Contact phone (optional)"
-            placeholder="Your phone number"
-            value={contactPhone}
-            onChangeText={setContactPhone}
-            keyboardType="phone-pad"
-          />
+          <PhoneInput label="Contact phone (optional)" value={contactPhone} onChangeText={setContactPhone} />
 
           {/* Operating Areas */}
           <Input

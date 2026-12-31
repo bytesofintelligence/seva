@@ -503,7 +503,8 @@ function HomeScreen() {
 
             {/* Logo; on the pinned card, how many are coming next time */}
             {/* The ring sits centred in the space between the logo and the line */}
-            <View style={{ alignItems: "center", alignSelf: isPinned ? "stretch" : "auto" }}>
+            {/* Right-aligned, so the logo sits in the same spot on every card */}
+            <View style={{ alignItems: "flex-end", alignSelf: isPinned ? "stretch" : "auto" }}>
               <CharityLogo charity={item.charities} />
               {isPinned && (
                 <View style={{ flex: 1, justifyContent: "center", paddingVertical: Spacing.sm }}>
