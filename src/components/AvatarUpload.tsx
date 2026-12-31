@@ -116,9 +116,11 @@ export function AvatarUpload({
 
   return (
     <View style={{ alignItems: "center", gap: Spacing.md }}>
+      {/* With a photo: tap to see it large. Without one: tap to add one. */}
       <TouchableOpacity
         onPress={pickImage}
-        disabled={uploading}
+        disabled={uploading || !!currentAvatarUrl}
+        activeOpacity={currentAvatarUrl ? 1 : 0.7}
         style={{
           position: "relative",
         }}
@@ -127,6 +129,7 @@ export function AvatarUpload({
           avatarUrl={currentAvatarUrl}
           fullName={fullName}
           size="lg"
+          zoomable
         />
         {uploading && (
           <View

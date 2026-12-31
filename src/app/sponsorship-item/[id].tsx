@@ -357,7 +357,7 @@ export default function SponsorshipItemDetailScreen() {
             </Text>
             <Text style={[Typography.meta, { color: Colors.textSecondary }]}>
               {progress.amount_remaining > 0
-                ? `${formatMoney(progress.amount_remaining)} left (about ${formatQuantity(progress.quantity_remaining)} ${item.unit_label})`
+                ? `${formatMoney(progress.amount_remaining)} left (${formatQuantity(progress.quantity_remaining)} ${item.unit_label})`
                 : 'Fully pledged'}
             </Text>
           </View>

@@ -37,14 +37,18 @@ export function PasswordInput({
         <TouchableOpacity
           onPress={() => setIsPasswordVisible(!isPasswordVisible)}
           hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+          accessibilityRole="button"
+          accessibilityLabel={isPasswordVisible ? 'Hide password' : 'Show password'}
         >
           <ThemedText
             style={{
-              fontSize: 20,
+              fontSize: 13,
+              lineHeight: 18,
+              fontWeight: '600',
               color: Colors.primary,
             }}
           >
-            {isPasswordVisible ? '👁️' : '👁️‍🗨️'}
+            {isPasswordVisible ? 'Hide' : 'Show'}
           </ThemedText>
         </TouchableOpacity>
       }

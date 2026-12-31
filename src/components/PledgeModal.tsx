@@ -44,10 +44,8 @@ interface PledgeModalProps {
   onSuccess: () => void;
 }
 
+// Pledges are always whole items (e.g. 12 samosas), never part of one.
 type QuantityChoice = 'quarter' | 'half' | 'remaining' | 'custom';
-// Custom: pick a number of items, or type any amount of money (038: a pledge
-// can cover part of an item, e.g. £10 toward £3 meals).
-type CustomMode = 'items' | 'money';
 
 function clamp(n: number, min: number, max: number): number {
   return Math.max(min, Math.min(max, n));
@@ -61,8 +59,6 @@ export function PledgeModal({ visible, item, onClose, onSuccess }: PledgeModalPr
   const [quantityChoice, setQuantityChoice] = useState<QuantityChoice>('quarter');
   const [customQuantity, setCustomQuantity] = useState(1);
   const [customQuantityText, setCustomQuantityText] = useState('1');
-  const [customMode, setCustomMode] = useState<CustomMode>('items');
-  const [moneyText, setMoneyText] = useState('');
   const [giftAid, setGiftAid] = useState(false);
   const [giftAidFullName, setGiftAidFullName] = useState('');
   const [giftAidAddress, setGiftAidAddress] = useState('');
@@ -91,8 +87,6 @@ export function PledgeModal({ visible, item, onClose, onSuccess }: PledgeModalPr
       const startQuantity = Math.max(1, Math.min(item.quantity_remaining, Math.round(item.quantity_needed * 0.25)) || 1);
       setCustomQuantity(startQuantity);
       setCustomQuantityText(String(startQuantity));
-      setCustomMode('items');
-      setMoneyText('');
       setGiftAid(false);
       setGiftAidAddress('');
       setGiftAidPostcode('');
@@ -117,23 +111,27 @@ export function PledgeModal({ visible, item, onClose, onSuccess }: PledgeModalPr
     }
   }, [visible, item, session?.user.id]);
 
-  // Everything below works in money: the database counts pledges by amount
-  // and works out the share of items (038).
+  // Whole items only. The money for n items is n × the item price, rounded
+  // down to the penny; choosing everything that's left pays exactly what's
+  // left, so an item is never left a few pence short.
   const left = item ? Math.max(0, item.amount_remaining) : 0;
   const minPledge = minimumPledge(left);
-  // Whole-item stepper goes up to the items still (even partly) needed.
   const maxItems = item ? Math.max(1, Math.ceil(item.quantity_remaining - 1e-9)) : 1;
-  const amountForItems = (n: number) =>
-    item ? Math.min(computePledgeAmount(n, item.total_cost, item.quantity_needed), left) : 0;
-
-  const moneyValue = parseFloat(moneyText.replace(/[^0-9.]/g, ''));
-  const moneyTyped = moneyText.trim() !== '' && !isNaN(moneyValue) && moneyValue > 0;
-  const moneyAmount = moneyTyped ? Math.min(Math.round(moneyValue * 100) / 100, left) : 0;
-  const costOfOne = item ? computePledgeAmount(1, item.total_cost, item.quantity_needed) : 0;
+  const amountForItems = (n: number) => {
+    if (!item) return 0;
+    if (n >= maxItems) return left;
+    return Math.min(computePledgeAmount(n, item.total_cost, item.quantity_needed), left);
+  };
+  // Cheap items (e.g. 50p samosas) need a few to reach the £1 minimum.
+  const minItems = useMemo(() => {
+    for (let n = 1; n < maxItems; n++) if (amountForItems(n) >= minPledge - 1e-9) return n;
+    return maxItems;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [item, maxItems, minPledge, left]);
 
   // Stepper and typed number stay in step; typing is tidied up on blur.
   const setCustomQuantityBoth = (n: number) => {
-    const v = clamp(n, 1, maxItems);
+    const v = clamp(n, minItems, maxItems);
     setCustomQuantity(v);
     setCustomQuantityText(String(v));
   };
@@ -141,33 +139,32 @@ export function PledgeModal({ visible, item, onClose, onSuccess }: PledgeModalPr
     const digits = text.replace(/\D/g, '');
     setCustomQuantityText(digits);
     const n = parseInt(digits, 10);
-    if (!isNaN(n) && n >= 1) setCustomQuantity(clamp(n, 1, maxItems));
+    if (!isNaN(n) && n >= 1) setCustomQuantity(clamp(n, minItems, maxItems));
   };
 
-  // 25% / 50% are shares of what's STILL NEEDED (not the original total),
-  // to the penny, never below the minimum pledge.
-  const shareOfLeft = (fraction: number) =>
-    Math.min(left, Math.max(minPledge, Math.floor(left * fraction * 100) / 100));
+  // 25% / 50% are shares of the items STILL NEEDED (not the original total),
+  // in whole items.
+  const shareItems = (fraction: number) => clamp(Math.round(maxItems * fraction), minItems, maxItems);
 
-  const amount = useMemo(() => {
+  // How many whole items this pledge is for.
+  const quantity = useMemo(() => {
     if (!item) return 0;
     switch (quantityChoice) {
       case 'quarter':
-        return shareOfLeft(0.25);
+        return shareItems(0.25);
       case 'half':
-        return shareOfLeft(0.5);
+        return shareItems(0.5);
       case 'remaining':
-        return left;
+        return maxItems;
       case 'custom':
-        return customMode === 'money' ? moneyAmount : amountForItems(clamp(customQuantity, 1, maxItems));
+        return clamp(customQuantity, minItems, maxItems);
       default:
         return 0;
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [item, quantityChoice, customQuantity, customMode, moneyAmount, left, maxItems]);
+  }, [item, quantityChoice, customQuantity, minItems, maxItems]);
 
-  // The share of items this pays for (can be fractional).
-  const quantity = item ? (amount * item.quantity_needed) / item.total_cost : 0;
+  const amount = amountForItems(quantity);
 
   const handleCopy = async (label: string, value: string) => {
     await Clipboard.setStringAsync(value);
@@ -177,10 +174,6 @@ export function PledgeModal({ visible, item, onClose, onSuccess }: PledgeModalPr
   };
 
   const handleContinueFromAmount = () => {
-    if (item && quantityChoice === 'custom' && customMode === 'money' && !moneyTyped) {
-      setError('Type how much you’d like to give');
-      return;
-    }
     if (!item || amount <= 0 || amount > left + 1e-9) {
       setError('Please choose an amount');
       return;
@@ -264,8 +257,8 @@ export function PledgeModal({ visible, item, onClose, onSuccess }: PledgeModalPr
         .insert({
           item_id: item.id,
           volunteer_id: session.user.id,
-          // The database recomputes the share of items from the amount.
-          quantity: Math.max(0.0001, Number(quantity.toFixed(4))),
+          // Whole items; the database checks it against the amount.
+          quantity,
           amount,
           gift_aid: giftAid,
           gift_aid_full_name: giftAid ? giftAidFullName.trim() : null,
@@ -312,9 +305,11 @@ export function PledgeModal({ visible, item, onClose, onSuccess }: PledgeModalPr
 
   const adjustToAvailable = () => {
     if (remainingWarning === null) return;
+    // The most whole items that still fit in what's actually left.
+    const fits = item ? Math.floor((remainingWarning * item.quantity_needed) / item.total_cost + 1e-9) : 0;
     setQuantityChoice('custom');
-    setCustomMode('money');
-    setMoneyText(remainingWarning.toFixed(2));
+    setCustomQuantity(Math.max(1, fits));
+    setCustomQuantityText(String(Math.max(1, fits)));
     setRemainingWarning(null);
     setStep(1);
   };
@@ -393,15 +388,15 @@ export function PledgeModal({ visible, item, onClose, onSuccess }: PledgeModalPr
               >
                 <Text style={[Typography.cardTitle, { color: Colors.textPrimary }]}>{item.title}</Text>
                 <Text style={[Typography.meta, { color: Colors.textSecondary, marginTop: 2 }]}>
-                  {`${item.charity_name} • ${formatMoney(left)} still needed (about ${formatQuantity(item.quantity_remaining)} ${item.unit_label})`}
+                  {`${item.charity_name} • ${formatMoney(left)} still needed (${formatQuantity(item.quantity_remaining)} ${item.unit_label})`}
                 </Text>
               </View>
 
               <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.sm }}>
                 {(
                   [
-                    { key: 'quarter', label: `25% · ${formatMoney(shareOfLeft(0.25))}` },
-                    { key: 'half', label: `50% · ${formatMoney(shareOfLeft(0.5))}` },
+                    { key: 'quarter', label: `25% · ${formatMoney(amountForItems(shareItems(0.25)))}` },
+                    { key: 'half', label: `50% · ${formatMoney(amountForItems(shareItems(0.5)))}` },
                     { key: 'remaining', label: `All of it · ${formatMoney(left)}` },
                     { key: 'custom', label: 'Custom' },
                   ] as { key: QuantityChoice; label: string }[]
@@ -431,55 +426,17 @@ export function PledgeModal({ visible, item, onClose, onSuccess }: PledgeModalPr
                 })}
               </View>
               <Text style={[Typography.meta, { color: Colors.textSecondary, marginTop: -Spacing.sm }]}>
-                {`25% and 50% are of what's still needed (${formatMoney(left)}). Or choose Custom for any amount from ${formatMoney(minPledge)}.`}
+                {`25% and 50% are of what's still needed (${maxItems} ${item.unit_label}). Or choose Custom to pick how many.`}
               </Text>
 
               {quantityChoice === 'custom' && (
                 <View style={{ gap: Spacing.md }}>
-                  {/* Items or money */}
-                  <View
-                    style={{
-                      flexDirection: 'row',
-                      alignSelf: 'center',
-                      backgroundColor: Colors.surfaceMuted,
-                      borderRadius: BorderRadius.pill,
-                      padding: 2,
-                    }}
-                  >
-                    {(
-                      [
-                        { key: 'items', label: `Number of ${item.unit_label}` },
-                        { key: 'money', label: 'Amount (£)' },
-                      ] as { key: CustomMode; label: string }[]
-                    ).map((m) => {
-                      const selected = customMode === m.key;
-                      return (
-                        <TouchableOpacity
-                          key={m.key}
-                          onPress={() => setCustomMode(m.key)}
-                          accessibilityRole="radio"
-                          accessibilityState={{ selected }}
-                          style={{
-                            paddingHorizontal: Spacing.md,
-                            paddingVertical: 6,
-                            borderRadius: BorderRadius.pill,
-                            backgroundColor: selected ? Colors.primary : 'transparent',
-                          }}
-                        >
-                          <Text style={[Typography.chip, { color: selected ? Colors.cardBg : Colors.textSecondary }]}>
-                            {m.label}
-                          </Text>
-                        </TouchableOpacity>
-                      );
-                    })}
-                  </View>
-
-                  {customMode === 'items' ? (
+                  {(
                     <View style={{ alignItems: 'center', gap: Spacing.xs }}>
                       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: Spacing.lg }}>
                         <TouchableOpacity
                           onPress={() => setCustomQuantityBoth(customQuantity - 1)}
-                          disabled={customQuantity <= 1}
+                          disabled={customQuantity <= minItems}
                           accessibilityLabel="One fewer"
                           style={{
                             width: 40,
@@ -488,7 +445,7 @@ export function PledgeModal({ visible, item, onClose, onSuccess }: PledgeModalPr
                             backgroundColor: Colors.surfaceMuted,
                             alignItems: 'center',
                             justifyContent: 'center',
-                            opacity: customQuantity <= 1 ? 0.4 : 1,
+                            opacity: customQuantity <= minItems ? 0.4 : 1,
                           }}
                         >
                           <Minus size={18} color={Colors.textPrimary} strokeWidth={1.5} />
@@ -497,7 +454,7 @@ export function PledgeModal({ visible, item, onClose, onSuccess }: PledgeModalPr
                         <TextInput
                           value={customQuantityText}
                           onChangeText={onTypeQuantity}
-                          onBlur={() => setCustomQuantityBoth(parseInt(customQuantityText, 10) || 1)}
+                          onBlur={() => setCustomQuantityBoth(parseInt(customQuantityText, 10) || minItems)}
                           keyboardType="number-pad"
                           returnKeyType="done"
                           selectTextOnFocus
@@ -533,44 +490,9 @@ export function PledgeModal({ visible, item, onClose, onSuccess }: PledgeModalPr
                         </TouchableOpacity>
                       </View>
                       <Text style={[Typography.meta, { color: Colors.textSecondary }]}>
-                        {`Tap the number to type it · up to ${maxItems}`}
-                      </Text>
-                    </View>
-                  ) : (
-                    <View style={{ alignItems: 'center', gap: Spacing.xs }}>
-                      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
-                        <Text style={[Typography.ringNumber, { color: Colors.textPrimary }]}>£</Text>
-                        <TextInput
-                          value={moneyText}
-                          onChangeText={(t) => setMoneyText(t.replace(/[^0-9.]/g, '').replace(/(\..*)\./g, '$1'))}
-                          placeholder="0"
-                          placeholderTextColor={Colors.textTertiary}
-                          keyboardType="decimal-pad"
-                          returnKeyType="done"
-                          autoFocus
-                          maxLength={8}
-                          accessibilityLabel="Amount in pounds"
-                          style={[
-                            Typography.ringNumber,
-                            {
-                              color: Colors.textPrimary,
-                              minWidth: 96,
-                              textAlign: 'center',
-                              borderBottomWidth: 2,
-                              borderBottomColor: Colors.border,
-                              paddingVertical: 2,
-                            },
-                          ]}
-                        />
-                      </View>
-                      <Text style={[Typography.meta, { color: Colors.textSecondary, textAlign: 'center' }]}>
-                        {!moneyTyped
-                          ? `Any amount from ${formatMoney(minPledge)} up to ${formatMoney(left)}. Each of the ${item.unit_label} costs about ${formatMoney(costOfOne)}.`
-                          : moneyValue < minPledge - 1e-9
-                            ? `The smallest pledge is ${formatMoney(minPledge)}`
-                            : moneyValue > left + 1e-9
-                              ? `Only ${formatMoney(left)} is still needed, so your pledge will be ${formatMoney(left)}`
-                              : `${formatMoney(moneyAmount)} covers about ${formatQuantity(quantity)} ${item.unit_label}`}
+                        {minItems > 1
+                          ? `Tap the number to type it · ${minItems} to ${maxItems} (the smallest pledge is ${formatMoney(minPledge)})`
+                          : `Tap the number to type it · up to ${maxItems}`}
                       </Text>
                     </View>
                   )}
@@ -586,7 +508,7 @@ export function PledgeModal({ visible, item, onClose, onSuccess }: PledgeModalPr
                 }}
               >
                 <Text style={[Typography.body, { color: Colors.primary, fontWeight: '500' }]}>
-                  {`About ${formatQuantity(quantity)} ${item.unit_label} • ${formatMoney(amount)}`}
+                  {`${quantity} ${item.unit_label} • ${formatMoney(amount)}`}
                 </Text>
               </View>
 
@@ -812,11 +734,11 @@ export function PledgeModal({ visible, item, onClose, onSuccess }: PledgeModalPr
             >
               <Text style={{ color: Colors.category.amber.text }}>
                 {remainingWarning > 0
-                  ? `Someone just pledged too, so only ${formatMoney(remainingWarning)} is still needed. Pledge that instead?`
+                  ? `Someone just pledged too, so only ${formatMoney(remainingWarning)} is still needed. Choose a smaller number?`
                   : 'Someone just covered the rest of this. Thank you for wanting to help!'}
               </Text>
               {remainingWarning > 0 && (
-                <Button label={`Pledge ${formatMoney(remainingWarning)}`} onPress={adjustToAvailable} variant="primary" size="sm" />
+                <Button label="Change my pledge" onPress={adjustToAvailable} variant="primary" size="sm" />
               )}
             </View>
           )}

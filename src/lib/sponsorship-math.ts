@@ -22,16 +22,14 @@ export function computePledgeAmount(quantity: number, totalCost: number, quantit
 }
 
 /**
- * Item counts can be fractional since pledges can be any amount (038):
- * £10 toward £3 meals is 3.33 meals. Shown to one decimal, whole numbers
- * without one: 3.3333 -> "3.3", 2 -> "2", 0.04 -> "0.1" (never "0" for a
- * real pledge).
+ * Item counts are always shown as whole numbers: "101 of 300 guests", never
+ * "101.3". (Pledges are made in whole items; the database can still hold a
+ * fractional share from older pledges, so round it for display, and never
+ * show 0 for a real pledge.)
  */
 export function formatQuantity(n: number): string {
   if (!isFinite(n) || n <= 0) return '0';
-  const rounded = Math.round(n * 10) / 10;
-  if (rounded === 0) return '0.1';
-  return Number.isInteger(rounded) ? String(rounded) : rounded.toFixed(1);
+  return String(Math.max(1, Math.round(n)));
 }
 
 /** Smallest pledge the database accepts: £1, or whatever is left if less. */

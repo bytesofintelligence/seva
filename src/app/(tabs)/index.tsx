@@ -387,11 +387,7 @@ function HomeScreen() {
     }
   };
 
-  // The small "ascending date order" note sits above the first card that
-  // isn't pinned (so straight after the pinned one, when there is one).
-  const firstUnpinnedIndex = visibleOpportunities.findIndex((opp) => !opp.featured);
-
-  const renderOpportunityCard = ({ item, index }: { item: Opportunity; index: number }) => {
+  const renderOpportunityCard = ({ item }: { item: Opportunity }) => {
     const volunteersCount =
       item.opportunity_volunteer_counts?.volunteers_count || 0;
     // Spots left (or "More needed" / "All welcome"); never the target itself.
@@ -453,21 +449,6 @@ function HomeScreen() {
     );
 
     return (
-      <View>
-        {index === firstUnpinnedIndex && (
-          <Text
-            style={{
-              fontSize: 11,
-              lineHeight: 14,
-              color: Colors.textTertiary,
-              marginBottom: Spacing.sm,
-              marginTop: index > 0 ? Spacing.xs : 0,
-              paddingHorizontal: Spacing.xs,
-            }}
-          >
-            Ascending date order
-          </Text>
-        )}
       <TouchableOpacity onPress={() => handleCardPress(item)}>
         <Card
           padding="md"
@@ -521,9 +502,14 @@ function HomeScreen() {
             </View>
 
             {/* Logo; on the pinned card, how many are coming next time */}
-            <View style={{ alignItems: "center", gap: Spacing.md }}>
+            {/* The ring sits centred in the space between the logo and the line */}
+            <View style={{ alignItems: "center", alignSelf: isPinned ? "stretch" : "auto" }}>
               <CharityLogo charity={item.charities} />
-              {isPinned && <SignupRing count={volunteersCount} target={item.target_volunteers} />}
+              {isPinned && (
+                <View style={{ flex: 1, justifyContent: "center", paddingVertical: Spacing.sm }}>
+                  <SignupRing count={volunteersCount} target={item.target_volunteers} />
+                </View>
+              )}
             </View>
           </View>
 
@@ -558,7 +544,6 @@ function HomeScreen() {
           </View>
         </Card>
       </TouchableOpacity>
-      </View>
     );
   };
 

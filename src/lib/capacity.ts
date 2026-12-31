@@ -122,6 +122,32 @@ export function volunteerAvailability(o: CapacityRow, count: number): Availabili
     };
   }
 
+  // Extra hands welcome, with an upper limit: count down to the TARGET first
+  // (35 left, 34 left...). Once the target is met, the extra places up to the
+  // limit open up ("15 extra spots left"), so the limit is never shown as if
+  // it were what the charity needs.
+  if (allowsOverflow(o) && target > 0) {
+    if (count < target) {
+      const toTarget = target - count;
+      const spotsToTarget = `${toTarget} ${plural(toTarget, 'spot', 'spots')} left`;
+      return {
+        state: 'open',
+        label: spotsToTarget,
+        color: Colors.primary,
+        message: signedUp,
+        progress: Math.min(1, count / target),
+      };
+    }
+    const extra = `${left} extra ${plural(left, 'spot', 'spots')} left`;
+    return {
+      state: 'open',
+      label: extra,
+      color: left <= 2 ? Colors.category.amber.text : Colors.primary,
+      message: `${signedUp} We've reached our target, thank you! There's room for ${left} more, so extra hands are very welcome.`,
+      progress: 1,
+    };
+  }
+
   const nearlyFull = left <= 2 || left / limit < 0.25;
   const spots = `${left} ${plural(left, 'spot', 'spots')} left`;
   return {

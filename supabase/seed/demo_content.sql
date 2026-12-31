@@ -636,11 +636,11 @@ About 1–2 hours a week, whenever suits you, from your sofa.$t$,
   UPDATE public.pledges SET status = 'received' WHERE id = v_pledge;
   PERFORM set_config('request.jwt.claim.sub', '', true);
 
-  -- Homeless Sewa: £51 pledged with Gift Aid, waiting for the transfer
+  -- Homeless Sewa: 100 guests (£50.33) pledged with Gift Aid, waiting for the transfer
   -- (its reference starts YGA- once migration 044 is in).
   INSERT INTO public.pledges (item_id, volunteer_id, quantity, amount,
                               gift_aid, gift_aid_full_name, gift_aid_address, gift_aid_postcode)
-  VALUES (v_sewa_item, v_volunteer, 1, 51.00,
+  VALUES (v_sewa_item, v_volunteer, 100, 50.33,
           true, 'Maya Thompson', '12 Sample Road, Harrow', 'HA1 0XX');
 
   RAISE NOTICE 'Demo content created for % (charity %). First Friday feed: %', c_charity_name, v_charity, v_first_feed;

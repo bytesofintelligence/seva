@@ -208,7 +208,7 @@ function DonationItemScreen() {
           </View>
           <Text style={[Typography.body, { color: Colors.textSecondary }]}>
             {open
-              ? `${formatMoney(left)} still needed · about ${formatQuantity(covered)} of ${item.quantity_needed} ${item.unit_label} covered so far`
+              ? `${formatMoney(left)} still needed · ${formatQuantity(covered)} of ${item.quantity_needed} ${item.unit_label} covered so far`
               : 'Fully sponsored. Thank you to everyone who helped! 🎉'}
           </Text>
         </Card>

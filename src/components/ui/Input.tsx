@@ -35,6 +35,11 @@ export function Input({
   testID,
   ...rest
 }: InputProps) {
+  // Multi-line boxes start at least 3 lines tall and grow as you type
+  // (up to about 12 lines, then scroll inside).
+  const isMultiline = !!rest.multiline;
+  const lineHeight = Math.round(inputFontSizes[size] * 1.45);
+  const minLines = Math.max(3, rest.numberOfLines ?? 3);
   // Search bar mode: minimal, integrated icon
   if (isSearchBar) {
     const containerStyle: ViewStyle = {
@@ -86,7 +91,7 @@ export function Input({
 
   const inputContainerStyle: ViewStyle = {
     flexDirection: 'row',
-    alignItems: 'center',
+    alignItems: isMultiline ? 'flex-start' : 'center',
     backgroundColor: Colors.surfaceMuted,
     borderRadius: BorderRadius.md,
     paddingHorizontal: Spacing.md,
@@ -100,6 +105,14 @@ export function Input({
     color: Colors.textPrimary,
     fontSize: inputFontSizes[size],
     paddingVertical: Spacing.sm,
+    ...(isMultiline
+      ? {
+          lineHeight,
+          minHeight: minLines * lineHeight + Spacing.sm * 2,
+          maxHeight: 12 * lineHeight + Spacing.sm * 2,
+          textAlignVertical: 'top' as const,
+        }
+      : null),
   };
 
   const errorStyle = {
