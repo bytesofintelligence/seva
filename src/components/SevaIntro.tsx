@@ -57,8 +57,19 @@ export function SevaIntro({ topPadding = 80 }: { topPadding?: number }) {
               SEVA
             </Text>
 
-            {/* Devanagari: Much larger */}
-            <Text style={{ fontSize: 42, fontWeight: '600', color: Colors.primary, lineHeight: 45 }}>
+            {/* Devanagari: Much larger. The line is tall enough for the "े"
+                stroke above the letters (iOS clips it otherwise, showing "सवा");
+                the negative margins keep the spacing as tight as before. */}
+            <Text
+              style={{
+                fontSize: 42,
+                fontWeight: '600',
+                color: Colors.primary,
+                lineHeight: 66,
+                marginTop: -10,
+                marginBottom: -8,
+              }}
+            >
               सेवा
             </Text>
 
