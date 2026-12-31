@@ -13,11 +13,11 @@ Like the marigolds in a welcome garland, every volunteer is a petal. Many petals
 
 FOR VOLUNTEERS
 
-• Browse opportunities: see what charities need help with, when and where, with photos, what to bring and what's needed. Search, or filter by things like "no heavy lifting" or "speaks Gujarati".
+• Browse opportunities: see what charities need help with, when and where, with photos, what to bring and what's needed. Search, or filter by things like "good for families", "no car needed" or "from home".
 • Sign up in a tap: offer to help, bring friends or family along, and get confirmed by the charity's coordinator.
 • Your schedule in one place: see what's confirmed and coming up, and add sessions to your phone's calendar.
 • Your SEVA ID: a volunteer card with your photo and ID number, to show when you arrive.
-• Sponsor what's needed: charities list what they need, from meals to winter coats and school supplies. Give any amount and pay the charity directly by bank transfer, with Gift Aid if you're a UK taxpayer.
+• Sponsor what's needed: charities list exactly what they need, from this Friday's hot food to winter coats and blankets. Choose how many to sponsor, then pay the charity directly by bank transfer, with Gift Aid if you're a UK taxpayer. SEVA never handles your money.
 
 FOR CHARITIES
 
