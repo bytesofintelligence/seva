@@ -3,11 +3,11 @@ import { Colors, Spacing, BorderRadius, Typography } from '@/constants/design-to
 
 // Small "✓ Verified" pill shown next to a charity's name once an admin has
 // set charities.verified = true.
-export function VerifiedBadge() {
+export function VerifiedBadge({ centered = false }: { centered?: boolean }) {
   return (
     <View
       style={{
-        alignSelf: 'flex-start',
+        alignSelf: centered ? 'center' : 'flex-start',
         backgroundColor: Colors.category.teal.bg,
         paddingHorizontal: Spacing.sm,
         paddingVertical: 2,

@@ -145,7 +145,7 @@ export default function CharityProfileScreen() {
         </ThemedText>
         {charity.verified && (
           <View style={{ alignItems: 'center', marginBottom: Spacing.lg }}>
-            <VerifiedBadge />
+            <VerifiedBadge centered />
           </View>
         )}
         {charity.charity_reg_status === 'uk-registered' && !!charity.charity_number && (

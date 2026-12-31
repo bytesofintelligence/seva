@@ -2,6 +2,7 @@
 // for signed-in volunteers and coordinators (tap the logo next to "SEVA").
 
 import { Linking, ScrollView, Text, TouchableOpacity, View } from 'react-native';
+import { Image } from 'expo-image';
 import Constants from 'expo-constants';
 import { useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -10,6 +11,13 @@ import { BackButton, Card } from '@/components/ui';
 import { SevaIntro } from '@/components/SevaIntro';
 import { Colors, Spacing, Typography } from '@/constants/design-tokens';
 import { PRIVACY_POLICY_URL, SUPPORT_EMAIL, TERMS_URL } from '@/constants/support';
+
+// What the marigold in the logo stands for.
+const LOGO_MEANING = [
+  { mark: '🌼', title: 'A flower that welcomes people', body: 'The marigold is used in garlands to welcome and honour people.' },
+  { mark: '✿', title: 'Many petals, one bloom', body: 'Lots of volunteers making one community.' },
+  { mark: 'स', title: 'स', body: 'The first letter of सेवा: selfless service, in Sanskrit.' },
+];
 
 export default function AboutScreen() {
   const version = Constants.expoConfig?.version;
@@ -31,6 +39,49 @@ export default function AboutScreen() {
           <Text style={[Typography.body, { color: Colors.textSecondary, lineHeight: 20 }]}>
             {'Seva means selfless service. SEVA connects volunteers with local charities, so it’s easy to find ways to help, sign up for sessions, and sponsor what a charity needs, all in one place.'}
           </Text>
+        </Card>
+
+        {/* The story behind the logo */}
+        <Card padding="lg" style={{ marginTop: Spacing.md }}>
+          <View style={{ alignItems: 'center', marginBottom: Spacing.md }}>
+            <Image
+              source={require('../../assets/images/marigold-story.png')}
+              style={{ width: 88, height: 88, borderRadius: 20 }}
+              accessibilityLabel="The SEVA marigold logo"
+            />
+            <Text style={[Typography.cardTitle, { color: Colors.textPrimary, marginTop: Spacing.md }]}>
+              The marigold in our logo
+            </Text>
+          </View>
+          {LOGO_MEANING.map((row, i) => (
+            <View
+              key={row.title + i}
+              style={{ flexDirection: 'row', alignItems: 'flex-start', gap: Spacing.md, marginTop: i === 0 ? 0 : Spacing.md }}
+            >
+              <View
+                style={{
+                  width: 36,
+                  height: 36,
+                  borderRadius: 18,
+                  backgroundColor: Colors.accentSoft,
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                }}
+              >
+                <Text style={{ fontSize: row.mark === 'स' ? 20 : 17, lineHeight: 26, color: Colors.primary, fontWeight: '700' }}>
+                  {row.mark}
+                </Text>
+              </View>
+              <View style={{ flex: 1 }}>
+                {row.mark !== 'स' && (
+                  <Text style={[Typography.body, { color: Colors.textPrimary, fontWeight: '600' }]}>{row.title}</Text>
+                )}
+                <Text style={[Typography.body, { color: Colors.textSecondary, lineHeight: 20, marginTop: row.mark === 'स' ? 6 : 2 }]}>
+                  {row.body}
+                </Text>
+              </View>
+            </View>
+          ))}
         </Card>
 
         <TouchableOpacity onPress={() => router.push('/volunteer-guide')} accessibilityRole="button">
